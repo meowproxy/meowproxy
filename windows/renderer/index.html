@@ -10,41 +10,52 @@
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-      <div class="logo">M</div>
+      <!-- logo.png 由 scripts/prepare.js 从仓库根目录复制到本目录 -->
+      <img class="logo" src="logo.png" alt="MeowProxy">
       <div>
         <div class="brand-name">MeowProxy</div>
-        <div class="brand-sub">安静、好看、通知不断</div>
+        <div class="brand-sub">让通知准时到达</div>
       </div>
     </div>
     <nav class="nav">
-      <button class="nav-item active" data-page="nodes">节点</button>
-      <button class="nav-item" data-page="subscriptions">订阅</button>
-      <button class="nav-item" data-page="rules">规则</button>
-      <button class="nav-item" data-page="settings">设置</button>
+      <button class="nav-item active" data-page="home"><span class="nav-ico">⌂</span>主页</button>
+      <button class="nav-item" data-page="nodes"><span class="nav-ico">◎</span>节点</button>
+      <button class="nav-item" data-page="subscriptions"><span class="nav-ico">▤</span>订阅</button>
+      <button class="nav-item" data-page="settings"><span class="nav-ico">⚙</span>设置</button>
     </nav>
+    <div class="sidebar-card">
+      <img class="sidebar-cat" src="logo.png" alt="">
+      <div class="sidebar-card-title">通知守护</div>
+      <p>推送直连 · 切换不断连</p>
+    </div>
     <div class="sidebar-foot">
       <div class="status-dot" id="statusDot"></div>
       <span id="statusText">未连接</span>
+      <span class="version">0.1.0-alpha</span>
     </div>
   </aside>
 
   <main class="main">
     <header class="hero">
       <div>
+        <div class="badge">0.1.0-alpha · 首个测试版</div>
         <h1 id="heroTitle">未连接</h1>
         <p id="heroSub">选择一个节点，点开关开始</p>
       </div>
-      <button class="power" id="powerBtn" aria-label="连接开关">
-        <span class="power-ring"></span>
-        <span class="power-icon">⏻</span>
-      </button>
+      <div class="power-wrap">
+        <button class="power" id="powerBtn" aria-label="连接开关">
+          <span class="power-ring"></span>
+          <span class="power-icon">⏻</span>
+        </button>
+        <div class="power-label" id="powerLabel">点击连接</div>
+      </div>
     </header>
 
     <section class="toolbar">
       <div class="segmented" id="modeSwitch">
         <button data-mode="rule" class="active">规则</button>
-        <button data-mode="global">全局</button>
-        <button data-mode="direct">直连</button>
+        <button data-mode="global">Global</button>
+        <button data-mode="direct">Direct</button>
       </div>
       <div class="toolbar-actions">
         <button class="btn ghost" id="testBtn">测速</button>
@@ -53,10 +64,11 @@
     </section>
 
     <section class="notice-card">
-      <div class="notice-title">通知守护已开启</div>
+      <div class="notice-title">♡ 通知守护已开启</div>
       <p>推送通道（APNs / FCM）直连，切换节点不断开现有连接，Telegram 通知不再迟到。</p>
     </section>
 
+    <div class="section-head"><h2>节点</h2><span id="nodeCount"></span></div>
     <section class="node-grid" id="nodeGrid"></section>
     <p class="empty" id="emptyHint" hidden>还没有节点，点「导入订阅」添加，或一键导入 pool-filter 节点池。</p>
   </main>
@@ -64,12 +76,15 @@
 
 <div class="modal-backdrop" id="importModal" hidden>
   <div class="modal">
-    <h2>导入订阅</h2>
+    <div class="modal-head">
+      <img class="modal-logo" src="logo.png" alt="">
+      <h2>导入订阅</h2>
+    </div>
     <label>订阅 URL
       <input id="subUrl" type="url" placeholder="https://example.com/subscription">
     </label>
     <label>或粘贴节点链接
-      <textarea id="subText" rows="5" placeholder="每行一个 vmess:// vless:// trojan:// ss:// 链接"></textarea>
+      <textarea id="subText" rows="5" placeholder="每行一个 vmess:// vless:// trojan:// ss:// 链接，或粘贴 Clash YAML"></textarea>
     </label>
     <button class="btn pool" id="poolBtn">一键导入 pool-filter 节点池</button>
     <div class="modal-actions">
@@ -80,8 +95,8 @@
   </div>
 </div>
 
-<script src="../../core/parser.js"></script>
-<script src="../../core/subscription.js"></script>
+<script src="core/parser.js"></script>
+<script src="core/subscription.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -20,9 +20,9 @@ const bridge = window.meowProxy || null;
 function demoNodes() {
   // Placeholder cards so the prototype UI is visible before import.
   return [
-    { id: "demo-1", name: "示例节点 · 东京", protocol: "vless", server: "example.com", port: 443, latencyMs: 68 },
-    { id: "demo-2", name: "示例节点 · 新加坡", protocol: "trojan", server: "example.com", port: 443, latencyMs: 92 },
-    { id: "demo-3", name: "示例节点 · 法兰克福", protocol: "hysteria2", server: "example.com", port: 443, latencyMs: null },
+    { id: "demo-1", name: "东京 · 01", protocol: "vmess", server: "example.com", port: 443, latencyMs: 38 },
+    { id: "demo-2", name: "新加坡 · 02", protocol: "vless · reality", server: "example.com", port: 443, latencyMs: 72 },
+    { id: "demo-3", name: "洛杉矶 · 03", protocol: "hysteria2", server: "example.com", port: 443, latencyMs: 141 },
   ];
 }
 
@@ -46,7 +46,7 @@ function render() {
         }</span>
       </div>
       <div class="node-name"></div>
-      <div class="node-server"></div>`;
+      <div class="node-server"></div><div class="node-check">♡ 已选中</div>`;
     card.querySelector(".proto").textContent = node.protocol;
     card.querySelector(".node-name").textContent = node.name;
     card.querySelector(".node-server").textContent = `${node.server}:${node.port}`;
@@ -65,6 +65,8 @@ function render() {
   $("powerBtn").classList.toggle("on", state.connected);
   $("statusDot").classList.toggle("on", state.connected);
   $("statusText").textContent = state.connected ? "已连接" : "未连接";
+  $("powerLabel").textContent = state.connected ? "点击断开" : "点击连接";
+  $("nodeCount").textContent = state.nodes.length ? state.nodes.length + " 个节点" : "";
 }
 
 async function importFromUrl(url) {
@@ -136,20 +138,71 @@ $("testBtn").addEventListener("click", async () => {
   render();
 });
 
+let powerBusy = false;
 $("powerBtn").addEventListener("click", async () => {
+  if (powerBusy) return;
   const selected = state.nodes.find((n) => n.id === state.selectedId);
-  if (!state.connected && bridge) {
-    const res = await bridge.startCore({
-      nodes: state.nodes, mode: state.mode,
-      selectedName: selected && selected.name, tun: false,
-    });
-    if (!res.ok) { alert(res.error); return; }
+  if (!bridge) {
+    // Browser UI prototype only: no core to start.
+    state.connected = !state.connected;
+    render();
+    return;
   }
-  if (state.connected && bridge) await bridge.stopCore();
-  state.connected = !state.connected;
-  render();
+  powerBusy = true;
+  $("powerLabel").textContent = state.connected ? "断开中…" : "连接中…";
+  try {
+    if (!state.connected) {
+      const res = await bridge.startCore({
+        nodes: state.nodes, mode: state.mode,
+        selectedName: selected && selected.name,
+        selectedId: selected && selected.id, tun: false,
+      });
+      // Only flip to "connected" once the core is really listening;
+      // on failure stay disconnected and surface the error.
+      if (!res.ok) { alert(res.error || "连接失败"); return; }
+      state.connected = true;
+    } else {
+      const res = await bridge.stopCore();
+      if (res && !res.ok) { alert(res.error || "断开失败"); return; }
+      state.connected = false;
+    }
+  } catch (e) {
+    alert(e.message || String(e));
+  } finally {
+    powerBusy = false;
+    render();
+  }
 });
+
+// Keep the UI in sync with the main process (tray disconnect, core
+// crash, CI auto-connect all change state outside this page).
+if (bridge && bridge.onCoreStatus) {
+  bridge.onCoreStatus((status) => {
+    state.connected = Boolean(status && status.running);
+    render();
+  });
+  if (bridge.getCoreStatus) {
+    bridge.getCoreStatus()
+      .then((status) => {
+        state.connected = Boolean(status && status.running);
+        render();
+      })
+      .catch(() => {});
+  }
+}
+if (bridge && bridge.onAutoImport) {
+  bridge.onAutoImport((result) => {
+    try { applyImport(result); } catch { /* main reports the failure */ }
+  });
+}
 
 state.nodes = demoNodes();
 state.selectedId = state.nodes[0].id;
 render();
+
+document.querySelectorAll(".nav-item").forEach((item) => {
+  item.addEventListener("click", () => {
+    document.querySelectorAll(".nav-item").forEach((i) => i.classList.toggle("active", i === item));
+    if (item.dataset.page === "subscriptions") $("importModal").hidden = false;
+  });
+});
