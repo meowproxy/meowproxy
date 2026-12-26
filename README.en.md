@@ -152,3 +152,5 @@ MeowProxy is free and open source. If it helped you, a voluntary tip is welcome 
 USDT (TRC20): `TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS`
 
 Please make sure to choose the TRC20 network; sending on the wrong network may lose the funds.
+
+> **Note**: MeowProxy is only a proxy client tool and does not provide any built-in nodes. Users must import their own subscription or node links.

@@ -155,3 +155,5 @@ MeowProxy 是免费开源项目。如果它帮到了你，欢迎自愿打赏，�
 USDT（TRC20）：`TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS`
 
 请务必选择 TRC20 网络，选错网络资产可能找不回来。
+
+> **说明**：MeowProxy 只是一款代理客户端工具，不提供任何内置节点。节点需用户自行导入订阅或节点链接。
