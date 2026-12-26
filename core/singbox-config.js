@@ -1,6 +1,12 @@
 // sing-box configuration generator (integration interface only).
 // The sing-box core itself is an upstream open-source binary that the app
 // downloads / bundles separately; no core source lives in this repo.
+// Targets sing-box v1.13.x config format:
+//  - DNS servers use {type, server} instead of the legacy `address` URI
+//  - route.default_domain_resolver replaces outbound DNS rule items
+//  - sniff / hijack-dns are route rule actions; the legacy `dns` and
+//    `block` special outbounds were removed in 1.13 and are not emitted
+//  - tun inbound no longer carries the legacy `sniff` field
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
     module.exports = factory(require("./rules.js"));
@@ -10,26 +16,63 @@
 })(typeof self !== "undefined" ? self : this, function (rules) {
   "use strict";
 
+  const RESERVED_TAGS = new Set([
+    "PROXY", "AUTO", "direct", "block", "dns-out", "remote", "local",
+    "mixed-in", "tun-in",
+  ]);
+
+  // Node names in a subscription are not guaranteed unique (and may even
+  // collide with our own tags). sing-box requires unique outbound tags,
+  // so duplicates get a " (2)", " (3)", ... suffix. Returns one tag per
+  // node, in node order; node.name itself is left untouched for display.
+  function uniqueTags(nodes) {
+    const used = new Set(RESERVED_TAGS);
+    return nodes.map((node) => {
+      const base = String(node.name || `${node.protocol} ${node.server}:${node.port}`);
+      let tag = base;
+      for (let n = 2; used.has(tag); n++) tag = `${base} (${n})`;
+      used.add(tag);
+      return tag;
+    });
+  }
+
   function transportOf(node) {
-    if (!node.transport || node.transport === "tcp") return undefined;
-    const t = { type: node.transport };
-    if (node.transport === "ws") {
-      t.path = node.path || "/";
+    const kind = String(node.transport || "tcp").toLowerCase();
+    if (!kind || kind === "tcp") return undefined;
+    if (kind === "ws") {
+      const t = { type: "ws", path: node.path || "/" };
       if (node.host) t.headers = { Host: node.host };
+      return t;
     }
-    if (node.transport === "grpc") t.service_name = node.path || "";
-    return t;
+    if (kind === "grpc") {
+      return { type: "grpc", service_name: node.path || "" };
+    }
+    if (kind === "h2" || kind === "http") {
+      const t = { type: "http", path: node.path || "/" };
+      if (node.host) t.host = [node.host];
+      return t;
+    }
+    if (kind === "httpupgrade") {
+      const t = { type: "httpupgrade", path: node.path || "/" };
+      if (node.host) t.host = node.host;
+      return t;
+    }
+    return undefined;
   }
 
   function tlsOf(node) {
     if (!node.tls) return undefined;
     const tls = {
       enabled: true,
-      server_name: node.sni || node.server,
       insecure: Boolean(node.insecure),
     };
+    if (node.disableSni) tls.disable_sni = true;
+    else tls.server_name = node.sni || node.server;
     if (node.alpn && node.alpn.length) tls.alpn = node.alpn;
-    if (node.fingerprint) tls.utls = { enabled: true, fingerprint: node.fingerprint };
+    // Reality requires uTLS in sing-box; default to chrome when the
+    // subscription did not name a fingerprint.
+    const fingerprint = node.fingerprint || (node.realityPublicKey ? "chrome" : "");
+    if (fingerprint) tls.utls = { enabled: true, fingerprint };
     if (node.realityPublicKey) {
       tls.reality = {
         enabled: true,
@@ -40,29 +83,43 @@
     return tls;
   }
 
-  function outboundOf(node) {
-    const base = { tag: node.name, server: node.server, server_port: node.port };
+  function outboundOf(node, tag) {
+    const base = {
+      tag: tag || node.name,
+      server: node.server,
+      server_port: node.port,
+    };
     switch (node.protocol) {
       case "vmess":
         return { type: "vmess", ...base, uuid: node.uuid, alter_id: node.alterId || 0,
-          security: node.security || "auto", transport: transportOf(node), tls: tlsOf(node) };
+          security: node.security || "auto",
+          packet_encoding: node.packetEncoding || undefined,
+          transport: transportOf(node), tls: tlsOf(node) };
       case "vless":
         return { type: "vless", ...base, uuid: node.uuid, flow: node.flow || undefined,
+          packet_encoding: node.packetEncoding || undefined,
           transport: transportOf(node), tls: tlsOf(node) };
       case "trojan":
         return { type: "trojan", ...base, password: node.password,
           transport: transportOf(node), tls: tlsOf(node) };
       case "shadowsocks":
-        return { type: "shadowsocks", ...base, method: node.method, password: node.password };
+        return { type: "shadowsocks", ...base, method: node.method, password: node.password,
+          plugin: node.plugin || undefined, plugin_opts: node.pluginOpts || undefined };
       case "hysteria2": {
-        const out = { type: "hysteria2", ...base, password: node.password, tls: tlsOf(node) };
+        const out = { type: "hysteria2", ...base, password: node.password,
+          up_mbps: node.upMbps || undefined,
+          down_mbps: node.downMbps || undefined,
+          tls: tlsOf(node) };
+        if (node.serverPorts && node.serverPorts.length) out.server_ports = node.serverPorts;
         if (node.obfs) out.obfs = { type: node.obfs, password: node.obfsPassword || "" };
         return out;
       }
       case "tuic":
         return { type: "tuic", ...base, uuid: node.uuid, password: node.password,
           congestion_control: node.congestionControl || "bbr",
-          udp_relay_mode: node.udpRelayMode || "native", tls: tlsOf(node) };
+          udp_relay_mode: node.udpRelayMode || "native",
+          zero_rtt_handshake: node.reduceRtt || undefined,
+          tls: tlsOf(node) };
       default:
         throw new Error(`unsupported protocol: ${node.protocol}`);
     }
@@ -82,20 +139,31 @@
 
   /**
    * @param {Array} nodes parsed nodes
-   * @param {object} opts { mode, selectedName, mixedPort, tun }
+   * @param {object} opts { mode, selectedName, selectedId, mixedPort, tun }
+   *   selectedId (node.id) wins when given, so a duplicated display name
+   *   still selects the exact node; selectedName matches the first node
+   *   with that name (or an already-unique tag).
    */
   function buildConfig(nodes, opts = {}) {
     if (!nodes.length) throw new Error("no nodes to build config from");
     const mode = opts.mode || "rule";
-    const tags = nodes.map((n) => n.name);
-    const selected = tags.includes(opts.selectedName) ? opts.selectedName : tags[0];
+    const tags = uniqueTags(nodes);
+    let selected = tags[0];
+    if (opts.selectedId) {
+      const idx = nodes.findIndex((n) => n.id === opts.selectedId);
+      if (idx >= 0) selected = tags[idx];
+    } else if (opts.selectedName) {
+      const idx = nodes.findIndex((n) => n.name === opts.selectedName);
+      if (idx >= 0) selected = tags[idx];
+      else if (tags.includes(opts.selectedName)) selected = opts.selectedName;
+    }
 
     const config = {
       log: { level: "info", timestamp: true },
       dns: {
         servers: [
-          { tag: "remote", address: "https://1.1.1.1/dns-query", detour: "PROXY" },
-          { tag: "local", address: "local", detour: "direct" },
+          { tag: "remote", type: "https", server: "1.1.1.1", detour: "PROXY" },
+          { tag: "local", type: "local", detour: "direct" },
         ],
         rules: [
           { domain_suffix: rules.PUSH_DIRECT_SUFFIXES, server: "local" },
@@ -125,18 +193,18 @@
           tolerance: 50,
           interrupt_exist_connections: false,
         },
-        ...nodes.map(outboundOf),
+        ...nodes.map((node, i) => outboundOf(node, tags[i])),
         { type: "direct", tag: "direct" },
-        { type: "block", tag: "block" },
-        { type: "dns", tag: "dns-out" },
       ],
       route: {
         rules: [
-          { protocol: "dns", outbound: "dns-out" },
+          { action: "sniff" },
+          { protocol: "dns", action: "hijack-dns" },
           ...rules.buildRouteRules(mode),
         ],
         final: mode === "direct" ? "direct" : "PROXY",
         auto_detect_interface: true,
+        default_domain_resolver: "local",
       },
       experimental: {
         cache_file: { enabled: true },
@@ -149,11 +217,10 @@
         type: "tun", tag: "tun-in",
         address: ["172.19.0.1/30", "fdfe:dcba:9876::1/126"],
         auto_route: true, strict_route: true, stack: "mixed",
-        sniff: true,
       });
     }
     return clean(config);
   }
 
-  return { buildConfig, outboundOf };
+  return { buildConfig, outboundOf, uniqueTags };
 });

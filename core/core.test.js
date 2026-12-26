@@ -99,7 +99,8 @@ test("sing-box config: selector keeps connections, push goes direct", () => {
   assert.equal(config.route.final, "PROXY");
   assert.equal(config.inbounds[0].type, "tun");
   // every node became an outbound, no undefined values leak into JSON
-  assert.equal(config.outbounds.length, nodes.length + 5);
+  // (+ selector, urltest, direct; legacy dns/block outbounds are gone)
+  assert.equal(config.outbounds.length, nodes.length + 3);
   assert.ok(!JSON.stringify(config).includes("undefined"));
 });
 
@@ -122,4 +123,166 @@ test("latency: injected probe fills latencyMs", async () => {
   assert.equal(nodes[0].latencyMs, 42);
   assert.equal(nodes[1].latencyMs, null);
   assert.equal(results.size, 2);
+});
+
+const CLASH_YAML = `
+mixed-port: 7890
+proxies:
+  - name: "Tokyo: 01"
+    type: vmess
+    server: vm.example.com
+    port: 443
+    uuid: 11111111-2222-3333-4444-555555555555
+    alterId: 0
+    cipher: auto
+    network: ws
+    tls: true
+    servername: vm.example.com
+    skip-cert-verify: true
+    ws-opts:
+      path: /ws-path
+      headers:
+        Host: cdn.example.com
+  - name: Frankfurt
+    type: vless
+    server: vl.example.com
+    port: 443
+    uuid: 11111111-2222-3333-4444-555555555555
+    network: tcp
+    tls: true
+    flow: xtls-rprx-vision
+    servername: www.microsoft.com
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: PUBKEY
+      short-id: ab12
+  - name: Singapore
+    type: trojan
+    server: tr.example.com
+    port: 443
+    password: secret
+    sni: tr.example.com
+    alpn:
+      - h2
+      - http/1.1
+    network: grpc
+    grpc-opts:
+      grpc-service-name: trojan-grpc
+  - { name: HongKong, type: ss, server: ss.example.com, port: 8388, cipher: aes-256-gcm, password: "p@ss", udp: true }
+  - name: Osaka
+    type: hysteria2
+    server: hy.example.com
+    port: 443
+    password: pw
+    sni: hy.example.com
+    obfs: salamander
+    obfs-password: ob
+    up: "50 Mbps"
+    down: 200
+  - name: Seoul
+    type: tuic
+    server: tuic.example.com
+    port: 443
+    uuid: 11111111-2222-3333-4444-555555555555
+    password: pw
+    congestion-controller: bbr
+    udp-relay-mode: native
+    alpn: [h3]
+  - name: Unsupported
+    type: snell
+    server: sn.example.com
+    port: 443
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [Tokyo]
+rules:
+  - MATCH,PROXY
+`;
+
+test("clash yaml: all supported types with nested opts", () => {
+  const { nodes, errors } = parser.parseClashYaml(CLASH_YAML);
+  assert.equal(nodes.length, 6);
+  assert.equal(errors.length, 1); // snell unsupported, groups/rules ignored
+  const [vm, vl, tr, ss, hy, tu] = nodes;
+  assert.equal(vm.name, "Tokyo: 01");
+  assert.equal(vm.protocol, "vmess");
+  assert.equal(vm.transport, "ws");
+  assert.equal(vm.path, "/ws-path");
+  assert.equal(vm.host, "cdn.example.com");
+  assert.equal(vm.sni, "vm.example.com");
+  assert.equal(vm.insecure, true);
+  assert.equal(vl.flow, "xtls-rprx-vision");
+  assert.equal(vl.realityPublicKey, "PUBKEY");
+  assert.equal(vl.realityShortId, "ab12");
+  assert.equal(vl.fingerprint, "chrome");
+  assert.equal(tr.transport, "grpc");
+  assert.equal(tr.path, "trojan-grpc");
+  assert.deepEqual(tr.alpn, ["h2", "http/1.1"]);
+  assert.equal(ss.protocol, "shadowsocks");
+  assert.equal(ss.method, "aes-256-gcm");
+  assert.equal(ss.password, "p@ss");
+  assert.equal(ss.udp, true);
+  assert.equal(hy.obfs, "salamander");
+  assert.equal(hy.upMbps, 50);
+  assert.equal(hy.downMbps, 200);
+  assert.equal(tu.congestionControl, "bbr");
+  assert.deepEqual(tu.alpn, ["h3"]);
+});
+
+test("subscription: clash yaml auto-detected (plain and base64)", () => {
+  assert.equal(subscription.parseSubscription(CLASH_YAML).nodes.length, 6);
+  assert.equal(subscription.parseSubscription(b64(CLASH_YAML)).nodes.length, 6);
+});
+
+test("sing-box config: clash nodes keep ws/grpc/reality/utls", () => {
+  const { nodes } = parser.parseClashYaml(CLASH_YAML);
+  const config = buildConfig(nodes, { mode: "rule" });
+  const byTag = Object.fromEntries(config.outbounds.map((o) => [o.tag, o]));
+  assert.equal(byTag["Tokyo: 01"].transport.type, "ws");
+  assert.equal(byTag["Tokyo: 01"].transport.headers.Host, "cdn.example.com");
+  assert.equal(byTag["Tokyo: 01"].tls.insecure, true);
+  assert.equal(byTag.Frankfurt.tls.reality.public_key, "PUBKEY");
+  assert.equal(byTag.Frankfurt.tls.utls.fingerprint, "chrome");
+  assert.equal(byTag.Frankfurt.flow, "xtls-rprx-vision");
+  assert.equal(byTag.Singapore.transport.type, "grpc");
+  assert.equal(byTag.Singapore.transport.service_name, "trojan-grpc");
+  assert.equal(byTag.Osaka.up_mbps, 50);
+});
+
+test("sing-box config: sing-box 1.13 dns / route format", () => {
+  const { nodes } = parser.parseLinks([VLESS, TROJAN].join("\n"));
+  const config = buildConfig(nodes, { mode: "rule", tun: true });
+  assert.deepEqual(config.dns.servers, [
+    { tag: "remote", type: "https", server: "1.1.1.1", detour: "PROXY" },
+    { tag: "local", type: "local", detour: "direct" },
+  ]);
+  assert.equal(config.route.default_domain_resolver, "local");
+  assert.deepEqual(config.route.rules[0], { action: "sniff" });
+  assert.deepEqual(config.route.rules[1], { protocol: "dns", action: "hijack-dns" });
+  const tun = config.inbounds.find((i) => i.type === "tun");
+  assert.ok(!("sniff" in tun));
+  // legacy special outbounds removed in 1.13 must not be emitted
+  assert.ok(!config.outbounds.some((o) => o.type === "dns" || o.type === "block"));
+});
+
+test("sing-box config: duplicate names get unique tags, selection matches", () => {
+  const dup = [
+    TROJAN.replace("#Singapore", "#Same"),
+    SS.replace("#HongKong", "#Same"),
+    HY2.replace("#Osaka", "#Same"),
+    VLESS.replace("#Frankfurt", "#PROXY"),
+  ].join("\n");
+  const { nodes } = parser.parseLinks(dup);
+  const config = buildConfig(nodes, { mode: "rule", selectedName: "Same" });
+  const tags = config.outbounds.map((o) => o.tag);
+  assert.equal(new Set(tags).size, tags.length);
+  const selector = config.outbounds.find((o) => o.tag === "PROXY");
+  assert.deepEqual(selector.outbounds, ["AUTO", "Same", "Same (2)", "Same (3)", "PROXY (2)"]);
+  assert.equal(selector.default, "Same"); // first node with that name
+  // selectedId picks the exact duplicate
+  const byId = buildConfig(nodes, { selectedId: nodes[2].id });
+  assert.equal(byId.outbounds.find((o) => o.tag === "PROXY").default, "Same (3)");
+  // display names are not mutated
+  assert.equal(nodes[1].name, "Same");
 });
