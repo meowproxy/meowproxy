@@ -37,7 +37,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,6 +48,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -62,16 +64,17 @@ import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 
-// MeowProxy UI — 与官网/Windows 一致：深紫黑底 + 粉白，圆润可爱
-private val Bg = Color(0xFF171021)
-private val Panel = Color(0xFF241B33)
-private val Panel2 = Color(0xFF28203A)
-private val Pink = Color(0xFFFF7D9C)
-private val Pink2 = Color(0xFFFF8FB8)
+// MeowProxy UI — 粉白底 + 粉色点缀，圆润可爱
+private val Bg = Color(0xFFFFF5F8)
+private val Panel = Color.White
+private val Panel2 = Color(0xFFFFE4EE)
+private val Pink = Color(0xFFF25C84)
+private val Pink2 = Color(0xFFFF7D9C)
 private val Pink3 = Color(0xFFFFC2D6)
 private val Accent = Pink
-private val Accent2 = Color(0xFF7FE0A8)
-private val Muted = Color(0xFFBDA9CC)
+private val Accent2 = Color(0xFF1E9E63)
+private val Ink = Color(0xFF4A2436)
+private val Muted = Color(0xFF9A7183)
 
 /**
  * Launch parameters, including the CI hooks:
@@ -118,7 +121,14 @@ class MainActivity : ComponentActivity() {
         // dialog so it cannot cover / race the VPN permission dialog.
         if (!launchParams.autoConnect) requestNotificationPermission()
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Accent)) {
+            MaterialTheme(
+                colorScheme = lightColorScheme(
+                    primary = Accent, onPrimary = Color.White,
+                    background = Bg, onBackground = Ink,
+                    surface = Panel, onSurface = Ink,
+                    surfaceVariant = Panel2, onSurfaceVariant = Muted,
+                )
+            ) {
                 MeowProxyApp(
                     launchParams = launchParams,
                     onPrepareVpn = { prepareVpn() },
@@ -345,18 +355,18 @@ fun MeowProxyApp(
             Image(
                 painter = painterResource(R.drawable.logo),
                 contentDescription = "MeowProxy",
-                modifier = Modifier.size(52.dp)
-                    .background(Pink3, RoundedCornerShape(16.dp))
-                    .padding(2.dp),
-                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(56.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .border(2.dp, Pink3, RoundedCornerShape(18.dp)),
+                contentScale = ContentScale.Fit,
             )
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(
-                    "MeowProxy", color = Color.White,
+                    "MeowProxy", color = Ink,
                     fontWeight = FontWeight.Bold, fontSize = 19.sp,
                 )
-                Text("让通知准时到达 ♡", color = Pink3, fontSize = 12.sp)
+                Text("让通知准时到达 ♡", color = Pink, fontSize = 12.sp)
             }
         }
 
@@ -367,7 +377,7 @@ fun MeowProxyApp(
                 connecting -> "连接中…"
                 else -> "未连接"
             },
-            color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold,
+            color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold,
         )
         Text(
             if (connected) "通知守护开启，推送直连，切换节点不断连"
@@ -385,7 +395,7 @@ fun MeowProxyApp(
         }
         if (importMessage != null) {
             Spacer(Modifier.height(6.dp))
-            Text(importMessage!!, color = Pink3, fontSize = 13.sp)
+            Text(importMessage!!, color = Pink, fontSize = 13.sp)
         }
         if (testMessage != null) {
             Spacer(Modifier.height(6.dp))
@@ -421,7 +431,7 @@ fun MeowProxyApp(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.padding(16.dp)) {
-                Text("♡ 通知守护已开启", color = Pink3, fontWeight = FontWeight.Bold)
+                Text("♡ 通知守护已开启", color = Pink, fontWeight = FontWeight.Bold)
                 Text(
                     "推送通道（FCM）直连，切换节点不断开现有连接，Telegram 通知不再迟到。",
                     color = Muted, fontSize = 13.sp,
@@ -465,7 +475,7 @@ fun MeowProxyApp(
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            node.name, color = Color.White,
+                            node.name, color = Ink,
                             fontWeight = FontWeight.Bold, fontSize = 16.sp,
                         )
                         Text(
@@ -507,14 +517,15 @@ fun MeowProxyApp(
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(22.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (connected) Pink2 else Pink
+                containerColor = if (connected) Pink2 else Pink,
+                contentColor = Color.White,
             ),
         ) {
             Text(
                 when {
-                    connected -> "⏻ 断开连接"
-                    connecting -> "⏻ 取消连接"
-                    else -> "⏻ 连接"
+                    connected -> "断开连接"
+                    connecting -> "取消连接"
+                    else -> "连接"
                 },
                 fontSize = 16.sp, fontWeight = FontWeight.Bold,
             )
