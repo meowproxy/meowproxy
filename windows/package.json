@@ -1,0 +1,40 @@
+{
+  "build": {
+    "appId": "com.even.meowproxy",
+    "extraResources": [
+      {
+        "filter": [
+          "**/*"
+        ],
+        "from": "resources/sing-box",
+        "to": "sing-box"
+      }
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**",
+      "../core/**"
+    ],
+    "productName": "MeowProxy",
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    }
+  },
+  "description": "MeowProxy - Windows proxy client (Electron shell, sing-box core)",
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "main": "main.js",
+  "name": "meowproxy",
+  "productName": "MeowProxy",
+  "scripts": {
+    "dist": "electron-builder --win",
+    "start": "electron ."
+  },
+  "version": "0.1.0-alpha"
+}
