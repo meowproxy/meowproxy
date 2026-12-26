@@ -48,19 +48,22 @@ jobs:
           npm run prepare --if-present
           npm run dist
 
-      # Real run test: launch the packaged app, import the subscription
-      # from the MEOWPROXY_SUB_URL secret (never printed), auto-connect,
-      # screenshot the actual window, and curl through the mixed proxy.
+      # Real run test: always launch the packaged app and screenshot the
+      # actual window (disconnected state is fine). When the
+      # MEOWPROXY_SUB_URL secret is set (never printed), also import it,
+      # auto-connect, and curl through the mixed proxy.
       - name: Run packaged app + screenshot + connectivity check
         shell: pwsh
         env:
           MEOWPROXY_SUB_URL: ${{ secrets.MEOWPROXY_SUB_URL }}
         run: |
-          if (-not $env:MEOWPROXY_SUB_URL) {
-            Write-Host "MEOWPROXY_SUB_URL secret not set; skipping live run test."
-            exit 0
+          $hasSub = [bool]$env:MEOWPROXY_SUB_URL
+          if ($hasSub) {
+            $env:MEOWPROXY_AUTO_CONNECT = "1"
+          } else {
+            Write-Host "MEOWPROXY_SUB_URL secret not set; screenshot-only run (disconnected window)."
+            Remove-Item Env:MEOWPROXY_AUTO_CONNECT -ErrorAction SilentlyContinue
           }
-          $env:MEOWPROXY_AUTO_CONNECT = "1"
           $env:MEOWPROXY_SCREENSHOT = "$PWD/windows-screenshot.png"
           $env:MEOWPROXY_READY_FILE = "$PWD/windows-ready.json"
           $app = Get-ChildItem windows/dist/win-unpacked -Filter MeowProxy.exe | Select-Object -First 1
@@ -74,12 +77,19 @@ jobs:
             }
             Get-Content $env:MEOWPROXY_READY_FILE
             $ready = Get-Content $env:MEOWPROXY_READY_FILE -Raw | ConvertFrom-Json
-            if (-not $ready.connected) { throw "app failed to connect: $($ready.error)" }
+            if ($hasSub -and -not $ready.connected) { throw "app failed to connect: $($ready.error)" }
+            if (-not $hasSub) { Write-Host "screenshot-only mode: connected=$($ready.connected) (expected False)" }
             # Wait for the screenshot the app captures after connecting.
             $deadline = (Get-Date).AddSeconds(60)
             while (-not (Test-Path $env:MEOWPROXY_SCREENSHOT)) {
               if ((Get-Date) -gt $deadline) { throw "screenshot not produced" }
               Start-Sleep -Seconds 2
+            }
+            if (-not (Test-Path $env:MEOWPROXY_SCREENSHOT) -or (Get-Item $env:MEOWPROXY_SCREENSHOT).Length -eq 0) { throw "screenshot file missing or empty" }
+            Write-Host "screenshot saved: $((Get-Item $env:MEOWPROXY_SCREENSHOT).Length) bytes"
+            if (-not $hasSub) {
+              Write-Host "No subscription: skipping proxy connectivity checks."
+              return
             }
             $code = curl.exe -s -o NUL -w "%{http_code}" --max-time 30 -x http://127.0.0.1:2080 https://www.gstatic.com/generate_204
             Write-Host "generate_204 via proxy: HTTP $code"
@@ -191,11 +201,12 @@ jobs:
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             if [ -z "$MEOWPROXY_SUB_URL" ]; then
               adb shell am start -n com.even.meowproxy/.MainActivity
-              sleep 8
+              sleep 10
               adb exec-out screencap -p > android-screenshot.png
-              echo "MEOWPROXY_SUB_URL secret not set; screenshot only, no live connect test."
-              exit 0
-            fi
+              test -s android-screenshot.png
+              echo "MEOWPROXY_SUB_URL secret not set; screenshot only (disconnected), no live connect test."
+              ls -lh android-screenshot.png
+            else
             # Single-quote the URL inside the device shell so & / ? in the
             # subscription link are not interpreted by adb shell.
             adb shell "am start -n com.even.meowproxy/.MainActivity --es sub_url '$MEOWPROXY_SUB_URL' --ez auto_connect true"
@@ -223,6 +234,8 @@ jobs:
             adb exec-out screencap -p > android-screenshot.png
             adb shell dumpsys connectivity | grep -i -A2 -B2 vpn | head -40 || true
             adb logcat -d -t 300 | grep -i -E "meowproxy|libbox|sing-box" | tail -50 || true
+            test -s android-screenshot.png
+            fi
 
       - uses: actions/upload-artifact@v4
         if: always()
