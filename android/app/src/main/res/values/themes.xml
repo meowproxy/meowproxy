@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.MeowProxy" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0E1116</item>
-        <item name="android:statusBarColor">#0E1116</item>
+    <style name="Theme.MeowProxy" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFF5F8</item>
+        <item name="android:statusBarColor">#FFF5F8</item>
+        <item name="android:navigationBarColor">#FFF5F8</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>
