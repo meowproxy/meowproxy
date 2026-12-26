@@ -227,6 +227,17 @@ jobs:
           fi
           ls -lh app/build/outputs/apk/debug/
 
+      # Enable KVM hardware acceleration on the Ubuntu runner. Without
+      # this the emulator falls back to software emulation (-accel off /
+      # TCG) and typically fails to boot within the timeout.
+      # Ref: https://github.com/actions/runner-images/issues/183
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
       # Real run test on an emulator: install, launch with the subscription
       # from the MEOWPROXY_SUB_URL secret (never printed), accept the VPN
       # permission dialog, screenshot the actual app. The app itself shows
@@ -240,6 +251,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel on
           script: |
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             if [ -z "$MEOWPROXY_SUB_URL" ]; then
