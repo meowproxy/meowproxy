@@ -102,6 +102,48 @@ jobs:
             Get-Process sing-box -ErrorAction SilentlyContinue | Stop-Process -Force
           }
 
+      # Installer screenshot: launch the NSIS Setup exe, wait for its
+      # window to appear, then capture the full screen with PowerShell
+      # (System.Drawing CopyFromScreen) as installer-screenshot.png.
+      - name: Installer screenshot
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem windows/dist -Filter "*Setup*.exe" | Select-Object -First 1
+          if (-not $setup) { throw "NSIS Setup exe not found in windows/dist" }
+          Write-Host "installer: $($setup.Name)"
+          $proc = Start-Process $setup.FullName -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(60)
+            while ($true) {
+              $proc.Refresh()
+              if ($proc.MainWindowHandle -ne 0) { break }
+              if ($proc.HasExited) { throw "installer exited early with code $($proc.ExitCode) before showing a window" }
+              if ((Get-Date) -gt $deadline) { throw "installer window did not appear in 60s" }
+              Start-Sleep -Milliseconds 500
+            }
+            Write-Host "installer window: $($proc.MainWindowTitle)"
+            # Give the wizard a moment to finish drawing before capturing.
+            Start-Sleep -Seconds 3
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+            $gfx = [System.Drawing.Graphics]::FromImage($bmp)
+            try {
+              $gfx.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+              $bmp.Save("$PWD/installer-screenshot.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            } finally {
+              $gfx.Dispose()
+              $bmp.Dispose()
+            }
+            if (-not (Test-Path installer-screenshot.png) -or (Get-Item installer-screenshot.png).Length -eq 0) { throw "installer screenshot missing or empty" }
+            Write-Host "installer screenshot saved: $((Get-Item installer-screenshot.png).Length) bytes"
+          } finally {
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+            # NSIS one-click installers may auto-launch the app when done.
+            Get-Process MeowProxy -ErrorAction SilentlyContinue | Stop-Process -Force
+            Get-Process sing-box -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -110,6 +152,7 @@ jobs:
             windows/dist/*.exe
             windows-screenshot.png
             windows-ready.json
+            installer-screenshot.png
           if-no-files-found: ignore
 
   android:
