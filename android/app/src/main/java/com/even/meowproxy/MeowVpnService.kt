@@ -10,7 +10,6 @@ import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
-import android.system.Os
 import android.util.Log
 import io.nekohasekai.libbox.CommandServer
 import io.nekohasekai.libbox.CommandServerHandler
@@ -271,7 +270,7 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         runCatching { previous?.close() }
         // Hand libbox a duplicate fd: it owns and closes that copy, we
         // keep the original ParcelFileDescriptor and close it on stop.
-        return Os.dup(pfd.fd)
+        return pfd.dup().detachFd()
     }
 
     private fun addAddresses(
@@ -358,6 +357,7 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
 
     override fun systemCertificates(): StringIterator =
         object : StringIterator {
+            override fun len(): Int = 0
             override fun hasNext(): Boolean = false
             override fun next(): String =
                 throw NoSuchElementException("no certificates")
@@ -407,7 +407,7 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         return Notification.Builder(this, CHANNEL_ID)
             .setContentTitle("MeowProxy 已连接")
             .setContentText("通知守护开启，推送直连")
-            .setSmallIcon(android.R.drawable.stat_sys_vpn_ic)
+            .setSmallIcon(R.drawable.logo)
             .setContentIntent(contentIntent)
             .setOngoing(true)
             .build()
