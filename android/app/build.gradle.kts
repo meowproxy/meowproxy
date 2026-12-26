@@ -14,11 +14,43 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0-alpha"
+        // No abiFilters: libbox.aar ships arm64-v8a / armeabi-v7a /
+        // x86 / x86_64 native libraries and all of them are kept so the
+        // same APK runs on real devices and the x86_64 CI emulator.
     }
 
     buildFeatures { compose = true }
     buildTypes {
         release { isMinifyEnabled = false }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    packaging {
+        jniLibs {
+            // libbox loads its Go runtime from the extracted .so files;
+            // legacy packaging guarantees they exist on disk.
+            useLegacyPackaging = true
+        }
+        resources {
+            pickFirsts += setOf(
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE",
+                "META-INF/LICENSE.txt",
+                "META-INF/NOTICE",
+                "META-INF/NOTICE.txt",
+            )
+            excludes += setOf(
+                "META-INF/INDEX.LIST",
+                "META-INF/io.netty.versions.properties",
+            )
+        }
     }
 }
 
@@ -27,6 +59,11 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.9.3")
-    // sing-box Android library (libbox) is added at packaging time from the
-    // upstream release; see README. No core source is vendored here.
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // sing-box Android library (libbox), pinned to sing-box v1.13.13.
+    // CI builds it from the official upstream source (`make lib_android`)
+    // and places it at app/libs/libbox.aar before assembling; it is not
+    // vendored in the repository. Java package: io.nekohasekai.libbox.
+    implementation(files("libs/libbox.aar"))
 }
