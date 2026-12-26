@@ -1,27 +1,234 @@
 name: Build MeowProxy
-on: [push, workflow_dispatch]
+
+on:
+  push:
+  workflow_dispatch:
+
+# sing-box core is pinned: Windows exe and Android libbox come from the
+# same upstream release so config format and libbox API stay in sync.
+env:
+  SING_BOX_VERSION: "1.13.13"
+
 jobs:
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: node --test core/core.test.js
-      - working-directory: windows
-        run: |
-          npm install
-          npm run dist
-      - uses: actions/upload-artifact@v4
-        with: { name: MeowProxy-windows, path: windows/dist/ }
-  android:
+  core-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      # Requires Gradle Wrapper in android/ (see README TODO).
-      - working-directory: android
-        run: ./gradlew assembleDebug
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test core/core.test.js
+
+  windows:
+    runs-on: windows-latest
+    needs: core-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download official sing-box core
+        shell: pwsh
+        run: |
+          $zip = "sing-box-$env:SING_BOX_VERSION-windows-amd64.zip"
+          $url = "https://github.com/SagerNet/sing-box/releases/download/v$env:SING_BOX_VERSION/$zip"
+          Invoke-WebRequest $url -OutFile $zip
+          Expand-Archive $zip -DestinationPath sing-box-dist
+          $exe = Get-ChildItem sing-box-dist -Recurse -Filter sing-box.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force windows/resources/sing-box | Out-Null
+          Copy-Item $exe.FullName windows/resources/sing-box/sing-box.exe
+          & windows/resources/sing-box/sing-box.exe version
+
+      - name: Install and package
+        working-directory: windows
+        shell: pwsh
+        run: |
+          npm install
+          npm run prepare --if-present
+          npm run dist
+
+      # Real run test: launch the packaged app, import the subscription
+      # from the MEOWPROXY_SUB_URL secret (never printed), auto-connect,
+      # screenshot the actual window, and curl through the mixed proxy.
+      - name: Run packaged app + screenshot + connectivity check
+        shell: pwsh
+        env:
+          MEOWPROXY_SUB_URL: ${{ secrets.MEOWPROXY_SUB_URL }}
+        run: |
+          if (-not $env:MEOWPROXY_SUB_URL) {
+            Write-Host "MEOWPROXY_SUB_URL secret not set; skipping live run test."
+            exit 0
+          }
+          $env:MEOWPROXY_AUTO_CONNECT = "1"
+          $env:MEOWPROXY_SCREENSHOT = "$PWD/windows-screenshot.png"
+          $env:MEOWPROXY_READY_FILE = "$PWD/windows-ready.json"
+          $app = Get-ChildItem windows/dist/win-unpacked -Filter MeowProxy.exe | Select-Object -First 1
+          $proc = Start-Process $app.FullName -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(150)
+            while (-not (Test-Path $env:MEOWPROXY_READY_FILE)) {
+              if ((Get-Date) -gt $deadline) { throw "app did not become ready in 150s" }
+              if ($proc.HasExited) { throw "app exited early with code $($proc.ExitCode)" }
+              Start-Sleep -Seconds 2
+            }
+            Get-Content $env:MEOWPROXY_READY_FILE
+            $ready = Get-Content $env:MEOWPROXY_READY_FILE -Raw | ConvertFrom-Json
+            if (-not $ready.connected) { throw "app failed to connect: $($ready.error)" }
+            # Wait for the screenshot the app captures after connecting.
+            $deadline = (Get-Date).AddSeconds(60)
+            while (-not (Test-Path $env:MEOWPROXY_SCREENSHOT)) {
+              if ((Get-Date) -gt $deadline) { throw "screenshot not produced" }
+              Start-Sleep -Seconds 2
+            }
+            $code = curl.exe -s -o NUL -w "%{http_code}" --max-time 30 -x http://127.0.0.1:2080 https://www.gstatic.com/generate_204
+            Write-Host "generate_204 via proxy: HTTP $code"
+            if ($code -ne "204") { throw "proxy connectivity check failed (HTTP $code)" }
+            $code2 = curl.exe -s -o NUL -w "%{http_code}" --max-time 30 -x http://127.0.0.1:2080 https://example.com
+            Write-Host "example.com via proxy: HTTP $code2"
+            if ($code2 -ne "200") { throw "example.com check failed (HTTP $code2)" }
+          } finally {
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+            Get-Process sing-box -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+
       - uses: actions/upload-artifact@v4
-        with: { name: MeowProxy-android, path: android/app/build/outputs/apk/ }
+        if: always()
+        with:
+          name: MeowProxy-windows
+          path: |
+            windows/dist/*.exe
+            windows-screenshot.png
+            windows-ready.json
+          if-no-files-found: ignore
+
+  android:
+    runs-on: ubuntu-latest
+    needs: core-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Cache libbox.aar
+        id: libbox-cache
+        uses: actions/cache@v4
+        with:
+          path: android/app/libs/libbox.aar
+          key: libbox-${{ env.SING_BOX_VERSION }}-android
+
+      # Official sing-box has no prebuilt libbox.aar in releases; build it
+      # from the pinned upstream source with their own Makefile targets.
+      - name: Build libbox.aar from sing-box source
+        if: steps.libbox-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch "v$SING_BOX_VERSION" \
+            https://github.com/SagerNet/sing-box.git "$RUNNER_TEMP/sing-box"
+          echo "SING_BOX_SRC=$RUNNER_TEMP/sing-box" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v5
+        if: steps.libbox-cache.outputs.cache-hit != 'true'
+        with:
+          go-version-file: ${{ runner.temp }}/sing-box/go.mod
+          cache: false
+
+      - name: Compile libbox
+        if: steps.libbox-cache.outputs.cache-hit != 'true'
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "ndk;28.0.13004108" >/dev/null || true
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
+          cd "$SING_BOX_SRC"
+          make lib_install
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          make lib_android
+          mkdir -p "$GITHUB_WORKSPACE/android/app/libs"
+          cp libbox.aar "$GITHUB_WORKSPACE/android/app/libs/libbox.aar"
+          ls -lh "$GITHUB_WORKSPACE/android/app/libs/libbox.aar"
+
+      - name: Dump libbox API (for debugging signature drift)
+        run: |
+          cd "$RUNNER_TEMP" && rm -rf libbox-inspect && mkdir libbox-inspect
+          cd libbox-inspect && unzip -q "$GITHUB_WORKSPACE/android/app/libs/libbox.aar" classes.jar
+          for cls in Libbox CommandServer CommandServerHandler PlatformInterface \
+                     TunOptions SetupOptions OverrideOptions SystemProxyStatus \
+                     StringIterator NetworkInterfaceIterator RoutePrefixIterator; do
+            echo "===== io.nekohasekai.libbox.$cls ====="
+            javap -classpath classes.jar "io.nekohasekai.libbox.$cls" || true
+          done
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            ./gradlew assembleDebug --stacktrace
+          else
+            gradle assembleDebug --stacktrace
+          fi
+          ls -lh app/build/outputs/apk/debug/
+
+      # Real run test on an emulator: install, launch with the subscription
+      # from the MEOWPROXY_SUB_URL secret (never printed), accept the VPN
+      # permission dialog, screenshot the actual app. The app itself shows
+      # the generate_204 connectivity result on screen.
+      - name: Emulator run + screenshot
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          MEOWPROXY_SUB_URL: ${{ secrets.MEOWPROXY_SUB_URL }}
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            if [ -z "$MEOWPROXY_SUB_URL" ]; then
+              adb shell am start -n com.even.meowproxy/.MainActivity
+              sleep 8
+              adb exec-out screencap -p > android-screenshot.png
+              echo "MEOWPROXY_SUB_URL secret not set; screenshot only, no live connect test."
+              exit 0
+            fi
+            # Single-quote the URL inside the device shell so & / ? in the
+            # subscription link are not interpreted by adb shell.
+            adb shell "am start -n com.even.meowproxy/.MainActivity --es sub_url '$MEOWPROXY_SUB_URL' --ez auto_connect true"
+            sleep 15
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+            adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 || true
+            python3 - <<'PYEOF'
+            import re, subprocess, xml.etree.ElementTree as ET
+            try:
+                tree = ET.parse("ui.xml")
+            except Exception as e:
+                print("no ui dump:", e); raise SystemExit(0)
+            for node in tree.iter("node"):
+                text = (node.get("text") or "").strip()
+                if text in ("OK", "Allow", "允许", "确定"):
+                    m = re.findall(r"\d+", node.get("bounds") or "")
+                    if len(m) == 4:
+                        x = (int(m[0]) + int(m[2])) // 2
+                        y = (int(m[1]) + int(m[3])) // 2
+                        print("tapping VPN dialog button:", text, x, y)
+                        subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)])
+                        break
+            PYEOF
+            sleep 20
+            adb exec-out screencap -p > android-screenshot.png
+            adb shell dumpsys connectivity | grep -i -A2 -B2 vpn | head -40 || true
+            adb logcat -d -t 300 | grep -i -E "meowproxy|libbox|sing-box" | tail -50 || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MeowProxy-android
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android-screenshot.png
+          if-no-files-found: ignore
