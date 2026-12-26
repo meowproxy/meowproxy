@@ -494,7 +494,12 @@ async function runAutomation(win) {
   let nodeNames = [];
   try {
     if (!CI_SUB_URL) {
-      throw new Error("MEOWPROXY_AUTO_CONNECT is set but MEOWPROXY_SUB_URL is empty");
+      // Screenshot-only mode: CI without the subscription secret still
+      // launches the packaged app and captures the real (disconnected)
+      // window. No error: this is an expected state, not a failure.
+      pushLog("automation: no subscription configured, screenshot-only mode");
+      writeReadyFile({ nodes: 0, connected: false, mode: "screenshot-only" });
+      throw Object.assign(new Error("__screenshot_only__"), { screenshotOnly: true });
     }
     const fetchWithTimeout = (url, init) => fetch(url, {
       ...init,
@@ -531,16 +536,21 @@ async function runAutomation(win) {
       writeReadyFile({ nodes: nodes.length, connected: false });
     }
   } catch (e) {
+    if (e && e.screenshotOnly) {
+      // ready file already written above; fall through to screenshot.
+    } else {
     const message = sanitize(e.message || e, nodeNames);
     pushLog(`automation failed: ${message}`);
     writeReadyFile({ connected: false, error: message });
+    }
   }
   if (CI_SCREENSHOT && win && !win.isDestroyed()) {
     try {
       // Give the renderer time to paint the connected state.
-      await new Promise((resolve) => setTimeout(resolve, 3000));
       if (win.isMinimized()) win.restore();
       win.show();
+      win.focus();
+      await new Promise((resolve) => setTimeout(resolve, 3000));
       const image = await win.webContents.capturePage();
       fs.mkdirSync(path.dirname(path.resolve(CI_SCREENSHOT)), { recursive: true });
       fs.writeFileSync(CI_SCREENSHOT, image.toPNG());
