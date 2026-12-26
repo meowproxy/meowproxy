@@ -13,11 +13,14 @@
     "files": [
       "main.js",
       "preload.js",
+      "core/**",
       "renderer/**",
-      "../core/**"
+      "logo.png",
+      "!core/*.test.js"
     ],
     "productName": "MeowProxy",
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         "nsis",
         "portable"
@@ -34,6 +37,9 @@
   "productName": "MeowProxy",
   "scripts": {
     "dist": "electron-builder --win",
+    "predist": "node scripts/prepare.js",
+    "prepare": "node scripts/prepare.js",
+    "prestart": "node scripts/prepare.js",
     "start": "electron ."
   },
   "version": "0.1.0-alpha"
