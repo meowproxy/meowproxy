@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.log
+windows/resources/sing-box/*
+!windows/resources/sing-box/.gitkeep
+android/.gradle/
+android/app/build/
+local.properties
+android/app/libs/*.aar
+*-screenshot.png
+*-ready.json
+ui.xml
