@@ -233,16 +233,14 @@ jobs:
       # APK is never silently published as a release.
       - name: Decode Android signing keystore
         env:
-          ANDROID_KEYSTORE_BASE64_1: ${{ secrets.ANDROID_KEYSTORE_BASE64_1 }}
-          ANDROID_KEYSTORE_BASE64_2: ${{ secrets.ANDROID_KEYSTORE_BASE64_2 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64_1" ] || [ -z "$ANDROID_KEYSTORE_BASE64_2" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "::error::Android signing secrets missing. Set ANDROID_KEYSTORE_BASE64_1, ANDROID_KEYSTORE_BASE64_2, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD in repository secrets."
+          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Android signing secrets missing. Set ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD in repository secrets."
             exit 1
           fi
-          printf '%s%s' "$ANDROID_KEYSTORE_BASE64_1" "$ANDROID_KEYSTORE_BASE64_2" | base64 -d > "$RUNNER_TEMP/keystore.p12"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/keystore.p12.enc -out "$RUNNER_TEMP/keystore.p12" -pass env:ANDROID_KEYSTORE_PASSWORD
           ls -l "$RUNNER_TEMP/keystore.p12"
           keytool -list -keystore "$RUNNER_TEMP/keystore.p12" -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias meowproxy
           chmod 600 "$RUNNER_TEMP/keystore.p12"
