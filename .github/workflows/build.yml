@@ -348,3 +348,17 @@ jobs:
             - MeowProxy 只是代理工具，**不提供任何内置节点**，请导入你自己的订阅。
             - **声明：pool-filter 一键导入入口本版暂未开放（界面中已隐藏）。** 节点池节点为 SSTP 协议，当前 sing-box 1.13.13 内核不支持 SSTP（需 sing-box 1.15+），本项目目前也不支持 SSTP 连接；等内核升级后再开放，请勿误以为现在能用。
             - 官网：https://meowproxy.github.io
+            - 反馈：https://t.me/meowproxy_feedback_bot
+
+            ---
+
+            ## English
+
+            A pink-and-white Windows + Android proxy client that keeps notifications working: push channels go direct, and switching nodes does not drop existing connections.
+
+            - **Windows**: Setup installer and portable build, unsigned. SmartScreen may warn on first run; verify the source, then choose "Run anyway".
+            - **Android**: APKs split by architecture (arm64-v8a / armeabi-v7a / x86_64 / universal); most phones should pick arm64-v8a. Accept the system VPN permission prompt on first connection.
+            - MeowProxy is only a proxy tool and **provides no built-in nodes**. Import your own subscription.
+            - **Notice: the pool-filter one-click import is not available in this version (the entry is hidden).** Pool nodes use SSTP, which the current sing-box 1.13.13 core does not support (sing-box 1.15+ required), and this project does not support SSTP connections yet. It will be enabled after the core upgrade — please do not assume it works now.
+            - Website: https://meowproxy.github.io
+            - Feedback: https://t.me/meowproxy_feedback_bot
