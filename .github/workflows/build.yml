@@ -227,15 +227,37 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      # Android release signing: decode the keystore from repository
+      # secrets. Fails loudly when secrets are missing so a debug-signed
+      # APK is never silently published as a release.
+      - name: Decode Android signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Android signing secrets missing. Set ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD in repository secrets."
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keystore.p12"
+          chmod 600 "$RUNNER_TEMP/keystore.p12"
+          {
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/keystore.p12"
+            echo "KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "KEY_ALIAS=meowproxy"
+            echo "KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
       - name: Build APK
         working-directory: android
         run: |
           if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
-            ./gradlew assembleDebug --stacktrace
+            ./gradlew assembleRelease --stacktrace
           else
-            gradle assembleDebug --stacktrace
+            gradle assembleRelease --stacktrace
           fi
-          ls -lh app/build/outputs/apk/debug/ && du -h app/build/outputs/apk/debug/*.apk
+          ls -lh app/build/outputs/apk/release/ && du -h app/build/outputs/apk/release/*.apk
 
       # Enable KVM hardware acceleration on the Ubuntu runner. Without
       # this the emulator falls back to software emulation (-accel off /
@@ -272,7 +294,7 @@ jobs:
         with:
           name: MeowProxy-android
           path: |
-            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/release/*.apk
             android-screenshot.png
           if-no-files-found: ignore
 
