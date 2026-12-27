@@ -36,6 +36,12 @@
 
   function parseSubscription(body) {
     const text = decodeSubscriptionBody(body);
+    // pool-filter publishes SSTP nodes (host:port#name$sstp://...).
+    // The pinned sing-box core has no SSTP outbound, so surface a
+    // clear coded error instead of silently importing unusable nodes.
+    if (/sstp:\/\//i.test(text) && !looksLikeLinks(text)) {
+      throw new Error("MPERR:poolSstp");
+    }
     if (looksLikeClashYaml(text)) return parser.parseClashYaml(text);
     return parser.parseLinks(text);
   }
@@ -44,7 +50,7 @@
     const doFetch = fetchImpl || (typeof fetch !== "undefined" ? fetch : null);
     if (!doFetch) throw new Error("no fetch implementation available");
     const res = await doFetch(url, {
-      headers: { "User-Agent": "MeowProxy/0.1" },
+      headers: { "User-Agent": "MeowProxy/27.0.1.1-alpha" },
     });
     if (!res.ok) throw new Error(`subscription fetch failed: HTTP ${res.status}`);
     const body = await res.text();
