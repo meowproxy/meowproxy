@@ -77,7 +77,7 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         startForegroundWithType()
         val config = intent?.getStringExtra(EXTRA_CONFIG).orEmpty()
         if (config.isBlank()) {
-            setState(VpnState(VpnStatus.Error, "没有可用的连接配置"))
+            setState(VpnState(VpnStatus.Error, I18n.t(AppSettings.language(this), "noConfig")))
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
@@ -264,7 +264,7 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         // class doc. protect() prevents loops for core sockets.
 
         val pfd = builder.establish()
-            ?: throw IllegalStateException("无法建立 VPN 隧道（establish 返回空）")
+            ?: throw IllegalStateException(I18n.t(AppSettings.language(this), "tunnelFail"))
         val previous = tunPfd
         tunPfd = pfd
         runCatching { previous?.close() }
@@ -393,7 +393,7 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                "MeowProxy 连接状态",
+                I18n.t(AppSettings.language(this), "notifChannel"),
                 NotificationManager.IMPORTANCE_LOW, // quiet: no sound/heads-up
             )
         )
@@ -405,8 +405,8 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("MeowProxy 已连接")
-            .setContentText("通知守护开启，推送直连")
+            .setContentTitle(I18n.t(AppSettings.language(this), "notifTitle"))
+            .setContentText(I18n.t(AppSettings.language(this), "notifText"))
             .setSmallIcon(R.drawable.logo)
             .setContentIntent(contentIntent)
             .setOngoing(true)

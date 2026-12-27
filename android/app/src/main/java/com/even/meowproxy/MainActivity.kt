@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
@@ -23,6 +24,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +39,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
@@ -64,7 +69,12 @@ import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 
-// MeowProxy UI — 粉白底 + 粉色点缀，圆润可爱
+// MeowProxy UI — pink-white, rounded and cute
+const val APP_VERSION = "27.0.1.1-alpha"
+// Public free node pool (quality not guaranteed); no private links baked in.
+const val POOL_FILTER_URL =
+    "https://cheneva283-ops.github.io/pool-filter/nodes.txt"
+private const val AUTO_UPDATE_INTERVAL_MS = 6L * 60 * 60 * 1000
 private val Bg = Color(0xFFFFF5F8)
 private val Panel = Color.White
 private val Panel2 = Color(0xFFFFE4EE)
@@ -87,6 +97,9 @@ data class LaunchParams(
     val subUrl: String?,
     val autoConnect: Boolean,
     val nonce: Int,
+    // CI real-screenshot hooks (emulator): force UI language / About.
+    val uiLang: String? = null,
+    val openAbout: Boolean = false,
 )
 
 class MainActivity : ComponentActivity() {
@@ -105,7 +118,9 @@ class MainActivity : ComponentActivity() {
             if (pendingConfig != null) startVpn()
         } else {
             pendingConfig = null
-            MeowVpnService.reportError("VPN 权限被拒绝，无法连接")
+            MeowVpnService.reportError(
+                                I18n.t(AppSettings.language(this), "vpnDenied")
+                            )
         }
     }
 
@@ -137,7 +152,10 @@ class MainActivity : ComponentActivity() {
                             SingBoxConfig.build(nodes, mode, selected)
                         }.getOrElse { e ->
                             MeowVpnService.reportError(
-                                "生成配置失败：${e.message ?: e.javaClass.simpleName}"
+                                I18n.t(
+                                    AppSettings.language(this), "configFail",
+                                    "error" to (e.message ?: e.javaClass.simpleName),
+                                )
                             )
                             return@MeowProxyApp
                         }
@@ -175,6 +193,10 @@ class MainActivity : ComponentActivity() {
             autoConnect = intent?.getBooleanExtra(EXTRA_AUTO_CONNECT, false)
                 ?: false,
             nonce = nonce,
+            uiLang = intent?.getStringExtra(EXTRA_UI_LANG)
+                ?.takeIf { it in setOf("zh", "en", "ja", "ko", "ru") },
+            openAbout = intent?.getBooleanExtra(EXTRA_OPEN_ABOUT, false)
+                ?: false,
         )
 
     private fun prepareVpn() {
@@ -202,14 +224,36 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_SUB_URL = "sub_url"
         const val EXTRA_AUTO_CONNECT = "auto_connect"
+        const val EXTRA_UI_LANG = "ui_lang"
+        const val EXTRA_OPEN_ABOUT = "open_about"
     }
 }
 
-private fun demoNodes(): List<Node> = listOf(
-    Node("东京 · 01", "vmess", "example.com", 443, latencyMs = 38),
-    Node("新加坡 · 02", "vless", "example.com", 443, latencyMs = 72),
-    Node("洛杉矶 · 03", "hysteria2", "example.com", 443, latencyMs = 141),
+private fun demoNodes(lang: String): List<Node> = listOf(
+    Node(I18n.t(lang, "demoTokyo"), "vmess", "example.com", 443, latencyMs = 38),
+    Node(I18n.t(lang, "demoSingapore"), "vless", "example.com", 443, latencyMs = 72),
+    Node(I18n.t(lang, "demoLA"), "hysteria2", "example.com", 443, latencyMs = 141),
 )
+
+/** Localise MPERR-coded fetch errors; other messages pass through. */
+fun localizeError(lang: String, e: Exception): String {
+    val msg = e.message ?: return e.javaClass.simpleName
+    if (!msg.startsWith("MPERR:")) return msg
+    val parts = msg.removePrefix("MPERR:").split(":")
+    val code = parts.getOrNull(1)
+    return if (code != null) {
+        I18n.t(lang, parts[0], "code" to code)
+    } else {
+        I18n.t(lang, parts[0])
+    }
+}
+
+/** Status message kept as key+arg so it re-renders on language switch. */
+data class UiMsg(val key: String, val arg: String = "") {
+    fun render(lang: String): String =
+        if (arg.isEmpty()) I18n.t(lang, key)
+        else I18n.t(lang, key, "count" to arg, "code" to arg, "error" to arg)
+}
 
 /**
  * Connectivity probe through the tunnel (the app's own traffic is not
@@ -245,8 +289,17 @@ fun MeowProxyApp(
     val connecting = vpnState.status == MeowVpnService.VpnStatus.Connecting
 
     val saved = remember { NodeStore.load(context) }
+    val appSettings = remember { AppSettings.load(context) }
+    var lang by remember {
+        mutableStateOf(launchParams.uiLang ?: appSettings.language)
+    }
+    var autoUpdate by remember { mutableStateOf(appSettings.autoUpdate) }
+    var lastSubUpdate by remember { mutableStateOf(appSettings.lastSubUpdate) }
+    var showAbout by remember { mutableStateOf(launchParams.openAbout) }
+    fun tr(key: String, vararg vars: Pair<String, Any>): String =
+        I18n.t(lang, key, *vars)
     var nodes by remember {
-        mutableStateOf(saved.nodes.ifEmpty { demoNodes() })
+        mutableStateOf(saved.nodes.ifEmpty { demoNodes(appSettings.language) })
     }
     var selected by remember {
         mutableStateOf(
@@ -257,8 +310,8 @@ fun MeowProxyApp(
     var mode by remember { mutableStateOf("rule") }
     var showImport by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
-    var importMessage by remember { mutableStateOf<String?>(null) }
-    var testMessage by remember { mutableStateOf<String?>(null) }
+    var importMessage by remember { mutableStateOf<UiMsg?>(null) }
+    var testMessage by remember { mutableStateOf<UiMsg?>(null) }
     var testing by remember { mutableStateOf(false) }
     // Only user-imported / previously saved nodes are persisted. Demo
     // nodes and CI-injected subscriptions never touch disk.
@@ -273,7 +326,7 @@ fun MeowProxyApp(
     fun runConnectivityTest() {
         if (testing) return
         testing = true
-        testMessage = "连通测试中…"
+        testMessage = UiMsg("testing")
         scope.launch {
             var lastError = ""
             var code: Int? = null
@@ -292,9 +345,9 @@ fun MeowProxyApp(
                 MeowVpnService.VpnStatus.Connected
             ) {
                 testMessage = when {
-                    code == 204 -> "连通测试：204"
-                    code != null -> "连通测试失败：HTTP $code"
-                    else -> "连通测试失败：$lastError"
+                    code == 204 -> UiMsg("testOk")
+                    code != null -> UiMsg("testFailHttp", code.toString())
+                    else -> UiMsg("testFail", lastError)
                 }
             }
             testing = false
@@ -312,6 +365,38 @@ fun MeowProxyApp(
         }
     }
 
+    // Subscription auto-update: on launch, if enabled and the saved
+    // subscription is older than 6h, refresh it. Failure keeps the
+    // existing nodes and only updates the status line.
+    LaunchedEffect(Unit) {
+        val url = savedSubUrl
+        if (!autoUpdate || url.isNullOrBlank() || !persistEnabled ||
+            launchParams.subUrl != null ||
+            System.currentTimeMillis() - lastSubUpdate <
+            AUTO_UPDATE_INTERVAL_MS
+        ) {
+            return@LaunchedEffect
+        }
+        importing = true
+        try {
+            val fetched = withContext(Dispatchers.IO) {
+                SubscriptionFetcher.fetch(url)
+            }
+            val keepSelected = selected
+            nodes = fetched
+            selected = fetched.firstOrNull { it.name == keepSelected }?.name
+                ?: fetched.first().name
+            lastSubUpdate = System.currentTimeMillis()
+            AppSettings.saveLastSubUpdate(context, lastSubUpdate)
+            NodeStore.save(context, fetched, selected, url)
+            importMessage = UiMsg("autoUpdated", fetched.size.toString())
+        } catch (e: Exception) {
+            importMessage = UiMsg("autoUpdateFail", localizeError(lang, e))
+        } finally {
+            importing = false
+        }
+    }
+
     // CI hook: import sub_url (memory only) and optionally auto-connect.
     LaunchedEffect(launchParams.nonce) {
         val subUrl = launchParams.subUrl
@@ -322,11 +407,11 @@ fun MeowProxyApp(
         var imported: List<Node>? = null
         if (subUrl != null) {
             importing = true
-            importMessage = "正在导入订阅…"
+            importMessage = UiMsg("connectingSub")
             imported = try {
                 withContext(Dispatchers.IO) { SubscriptionFetcher.fetch(subUrl) }
             } catch (e: Exception) {
-                importMessage = "订阅导入失败：${e.message ?: e.javaClass.simpleName}"
+                importMessage = UiMsg("subImportFail", localizeError(lang, e))
                 null
             }
             importing = false
@@ -335,7 +420,7 @@ fun MeowProxyApp(
                 selected = imported.first().name
                 // CI-injected subscription: do not persist anything.
                 persistEnabled = false
-                importMessage = "已导入 ${imported.size} 个节点"
+                importMessage = UiMsg("importedCount", imported.size.toString())
             }
         }
         if (launchParams.autoConnect) {
@@ -366,22 +451,25 @@ fun MeowProxyApp(
                     "MeowProxy", color = Ink,
                     fontWeight = FontWeight.Bold, fontSize = 19.sp,
                 )
-                Text("让通知准时到达 ♡", color = Pink, fontSize = 12.sp)
+                Text(tr("brandSub") + " ♡", color = Pink, fontSize = 12.sp)
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { showAbout = true }) {
+                Text("♡ " + tr("navAbout"), color = Pink)
             }
         }
 
         Spacer(Modifier.height(26.dp))
         Text(
             when {
-                connected -> "已连接 · ${selected ?: ""}"
-                connecting -> "连接中…"
-                else -> "未连接"
+                connected -> tr("heroConnected", "name" to (selected ?: ""))
+                connecting -> tr("connecting")
+                else -> tr("disconnected")
             },
             color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold,
         )
         Text(
-            if (connected) "通知守护开启，推送直连，切换节点不断连"
-            else "选择一个节点，点开关开始",
+            if (connected) tr("heroSubOn") else tr("heroSubOff"),
             color = Muted, fontSize = 13.sp,
         )
         if (vpnState.status == MeowVpnService.VpnStatus.Error &&
@@ -389,19 +477,19 @@ fun MeowProxyApp(
         ) {
             Spacer(Modifier.height(6.dp))
             Text(
-                "连接失败：${vpnState.message}",
+                tr("connectFail", "error" to vpnState.message),
                 color = Pink2, fontSize = 14.sp, fontWeight = FontWeight.Bold,
             )
         }
         if (importMessage != null) {
             Spacer(Modifier.height(6.dp))
-            Text(importMessage!!, color = Pink, fontSize = 13.sp)
+            Text(importMessage!!.render(lang), color = Pink, fontSize = 13.sp)
         }
         if (testMessage != null) {
             Spacer(Modifier.height(6.dp))
             Text(
-                testMessage!!,
-                color = if (testMessage == "连通测试：204") Accent2 else Pink2,
+                testMessage!!.render(lang),
+                color = if (testMessage?.key == "testOk") Accent2 else Pink2,
                 fontSize = 16.sp, fontWeight = FontWeight.Bold,
             )
         }
@@ -409,7 +497,7 @@ fun MeowProxyApp(
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
-                "rule" to "规则", "global" to "Global", "direct" to "Direct",
+                "rule" to tr("modeRule"), "global" to "Global", "direct" to "Direct",
             ).forEach { (key, label) ->
                 FilterChip(
                     selected = mode == key,
@@ -421,7 +509,62 @@ fun MeowProxyApp(
             Button(
                 onClick = { showImport = true },
                 enabled = !importing,
-            ) { Text(if (importing) "导入中…" else "导入订阅") }
+            ) { Text(if (importing) tr("importing") else tr("importSub")) }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Panel),
+            shape = RoundedCornerShape(22.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text(
+                    tr("settingsTitle"), color = Pink,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(tr("language"), color = Muted, fontSize = 13.sp)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                ) {
+                    I18n.languages.forEach { (code, label) ->
+                        FilterChip(
+                            selected = lang == code,
+                            onClick = {
+                                lang = code
+                                AppSettings.saveLanguage(context, code)
+                                if (!persistEnabled) {
+                                    val keep = selected
+                                    nodes = demoNodes(code)
+                                    selected = nodes.firstOrNull {
+                                        it.name == keep
+                                    }?.name ?: nodes.first().name
+                                }
+                            },
+                            label = { Text(label, fontSize = 12.sp) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("autoUpdate"), color = Ink, fontSize = 14.sp)
+                        Text(
+                            tr("autoUpdateHintAndroid"),
+                            color = Muted, fontSize = 12.sp,
+                        )
+                    }
+                    Switch(
+                        checked = autoUpdate,
+                        onCheckedChange = {
+                            autoUpdate = it
+                            AppSettings.saveAutoUpdate(context, it)
+                        },
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.height(14.dp))
@@ -431,9 +574,9 @@ fun MeowProxyApp(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.padding(16.dp)) {
-                Text("♡ 通知守护已开启", color = Pink, fontWeight = FontWeight.Bold)
+                Text(tr("noticeTitle"), color = Pink, fontWeight = FontWeight.Bold)
                 Text(
-                    "推送通道（FCM）直连，切换节点不断开现有连接，Telegram 通知不再迟到。",
+                    tr("noticeBodyAndroid"),
                     color = Muted, fontSize = 13.sp,
                 )
             }
@@ -464,7 +607,7 @@ fun MeowProxyApp(
                             )
                             Spacer(Modifier.weight(1f))
                             Text(
-                                node.latencyMs?.let { "$it ms" } ?: "未测速",
+                                node.latencyMs?.let { "$it ms" } ?: tr("notTested"),
                                 color = if ((node.latencyMs ?: 999) < 150) {
                                     Accent2
                                 } else {
@@ -484,7 +627,7 @@ fun MeowProxyApp(
                         )
                         if (node.name == selected) {
                             Text(
-                                "♡ 已选中", color = Pink, fontSize = 13.sp,
+                                tr("selected"), color = Pink, fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                             )
                         }
@@ -501,7 +644,7 @@ fun MeowProxyApp(
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(22.dp),
             ) {
-                Text(if (testing) "测试中…" else "测试连接")
+                Text(if (testing) tr("testing") else tr("testConn"))
             }
             Spacer(Modifier.height(10.dp))
         }
@@ -523,9 +666,9 @@ fun MeowProxyApp(
         ) {
             Text(
                 when {
-                    connected -> "断开连接"
-                    connecting -> "取消连接"
-                    else -> "连接"
+                    connected -> tr("disconnect")
+                    connecting -> tr("cancelConnect")
+                    else -> tr("connect")
                 },
                 fontSize = 16.sp, fontWeight = FontWeight.Bold,
             )
@@ -534,6 +677,7 @@ fun MeowProxyApp(
 
     if (showImport) {
         ImportDialog(
+            lang = lang,
             initialUrl = savedSubUrl ?: "",
             onDismiss = { showImport = false },
             onImported = { imported, sourceUrl ->
@@ -541,20 +685,96 @@ fun MeowProxyApp(
                     nodes = imported
                     selected = imported.first().name
                     persistEnabled = true
-                    if (sourceUrl != null) savedSubUrl = sourceUrl
+                    if (sourceUrl != null) {
+                        savedSubUrl = sourceUrl
+                        lastSubUpdate = System.currentTimeMillis()
+                        AppSettings.saveLastSubUpdate(context, lastSubUpdate)
+                    }
                     NodeStore.save(
                         context, imported, imported.first().name, savedSubUrl,
                     )
-                    importMessage = "已导入 ${imported.size} 个节点"
+                    importMessage =
+                        UiMsg("importedCount", imported.size.toString())
                 }
                 showImport = false
             },
         )
     }
+
+    if (showAbout) {
+        AboutDialog(lang = lang, onDismiss = { showAbout = false })
+    }
+}
+
+@Composable
+fun AboutDialog(lang: String, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    fun tr(key: String, vararg vars: Pair<String, Any>): String =
+        I18n.t(lang, key, *vars)
+    fun open(url: String) {
+        runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            )
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("aboutTitle")) },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.logo),
+                    contentDescription = "MeowProxy",
+                    modifier = Modifier.size(84.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .border(2.dp, Pink3, RoundedCornerShape(24.dp)),
+                    contentScale = ContentScale.Fit,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    tr("aboutVersion", "version" to APP_VERSION),
+                    color = Pink, fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(14.dp))
+                listOf(
+                    "aboutWebsite" to "https://meowproxy.github.io",
+                    "aboutRepo" to "https://github.com/meowproxy/meowproxy",
+                    "aboutFeedback" to "https://t.me/meowproxy_feedback_bot",
+                ).forEach { (key, url) ->
+                    OutlinedButton(
+                        onClick = { open(url) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(tr(key), color = Pink, fontWeight = FontWeight.Bold)
+                            Text(url, color = Muted, fontSize = 11.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+                Text(tr("aboutLicense"), color = Ink, fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                Text(tr("aboutCore"), color = Ink, fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                Text(tr("aboutDisclaimer"), color = Muted, fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                Text(tr("aboutAlpha"), color = Pink2, fontSize = 13.sp)
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) { Text(tr("close")) }
+        },
+    )
 }
 
 @Composable
 fun ImportDialog(
+    lang: String,
     initialUrl: String,
     onDismiss: () -> Unit,
     onImported: (List<Node>, String?) -> Unit,
@@ -564,21 +784,23 @@ fun ImportDialog(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    fun tr(key: String, vararg vars: Pair<String, Any>): String =
+        I18n.t(lang, key, *vars)
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("导入订阅") },
+        title = { Text(tr("importTitle")) },
         text = {
             Column {
                 OutlinedTextField(
                     value = url, onValueChange = { url = it },
-                    label = { Text("订阅 URL") }, singleLine = true,
+                    label = { Text(tr("subUrl")) }, singleLine = true,
                     enabled = !busy,
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = text, onValueChange = { text = it },
-                    label = { Text("或粘贴节点链接 / Clash YAML") },
+                    label = { Text(tr("pasteLabelYaml")) },
                     minLines = 4, enabled = !busy,
                 )
                 if (error != null) {
@@ -587,8 +809,9 @@ fun ImportDialog(
                 }
                 if (busy) {
                     Spacer(Modifier.height(10.dp))
-                    Text("正在拉取订阅…", color = Muted, fontSize = 13.sp)
+                    Text(tr("fetchingSub"), color = Muted, fontSize = 13.sp)
                 }
+                // pool-filter entry hidden until sing-box core supports SSTP (needs 1.15+).
             }
         },
         confirmButton = {
@@ -601,7 +824,7 @@ fun ImportDialog(
                         trimmedText.isNotEmpty() -> {
                             val parsed = NodeParser.parseSubscription(trimmedText)
                             if (parsed.isEmpty()) {
-                                error = "没有识别到节点，请检查粘贴内容"
+                                error = tr("noNodeRecognized")
                             } else {
                                 onImported(parsed, null)
                             }
@@ -616,20 +839,22 @@ fun ImportDialog(
                                     }
                                     onImported(fetched, trimmedUrl)
                                 } catch (e: Exception) {
-                                    error = "导入失败：" +
-                                        (e.message ?: e.javaClass.simpleName)
+                                    error = tr(
+                                        "importFail",
+                                        "error" to localizeError(lang, e),
+                                    )
                                 } finally {
                                     busy = false
                                 }
                             }
                         }
-                        else -> error = "请填写订阅 URL 或粘贴节点链接"
+                        else -> error = tr("fillUrlOrPaste")
                     }
                 },
-            ) { Text(if (busy) "导入中…" else "导入") }
+            ) { Text(if (busy) tr("importing") else tr("import")) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !busy) { Text("取消") }
+            TextButton(onClick = onDismiss, enabled = !busy) { Text(tr("cancel")) }
         },
     )
 }

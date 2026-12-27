@@ -630,8 +630,13 @@ object SubscriptionFetcher {
     fun fetch(url: String): List<Node> {
         val body = fetchText(url)
         val nodes = NodeParser.parseSubscription(body)
+        if (nodes.isEmpty() && body.contains("sstp://", ignoreCase = true)) {
+            // pool-filter SSTP nodes: current sing-box core cannot
+            // connect to SSTP yet; report clearly instead of importing.
+            throw IOException("MPERR:poolSstp")
+        }
         if (nodes.isEmpty()) {
-            throw IOException("订阅内容里没有识别到节点（支持链接列表 / base64 / Clash YAML）")
+            throw IOException("MPERR:subNoNodes")
         }
         return nodes
     }
@@ -643,19 +648,19 @@ object SubscriptionFetcher {
                 connectTimeout = 15_000
                 readTimeout = 15_000
                 instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "MeowProxy/0.1")
+                setRequestProperty("User-Agent", "MeowProxy/27.0.1.1-alpha")
                 setRequestProperty("Accept", "*/*")
             }
             try {
                 val code = connection.responseCode
                 if (code in 300..399) {
                     val location = connection.getHeaderField("Location")
-                        ?: throw IOException("订阅跳转缺少 Location（HTTP $code）")
+                        ?: throw IOException("MPERR:subRedirectNoLocation:$code")
                     current = URL(URL(current), location).toString()
                     return@repeat
                 }
                 if (code !in 200..299) {
-                    throw IOException("订阅拉取失败：HTTP $code")
+                    throw IOException("MPERR:subFetchHttp:$code")
                 }
                 return connection.inputStream.bufferedReader(Charsets.UTF_8)
                     .use { it.readText() }
@@ -663,7 +668,7 @@ object SubscriptionFetcher {
                 connection.disconnect()
             }
         }
-        throw IOException("订阅跳转次数过多")
+        throw IOException("MPERR:subTooManyRedirects")
     }
 }
 
@@ -810,4 +815,44 @@ object NodeStore {
             raw = json.optString("raw"),
         )
     }
+}
+
+/** UI settings: language, subscription auto-update, last update time. */
+object AppSettings {
+    private const val PREFS = "meowproxy_settings"
+    private const val KEY_LANG = "language"
+    private const val KEY_AUTO_UPDATE = "auto_update"
+    private const val KEY_LAST_UPDATE = "last_sub_update"
+
+    data class Settings(
+        val language: String = "zh",
+        val autoUpdate: Boolean = true,
+        val lastSubUpdate: Long = 0L,
+    )
+
+    fun load(context: Context): Settings {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return Settings(
+            language = prefs.getString(KEY_LANG, "zh") ?: "zh",
+            autoUpdate = prefs.getBoolean(KEY_AUTO_UPDATE, true),
+            lastSubUpdate = prefs.getLong(KEY_LAST_UPDATE, 0L),
+        )
+    }
+
+    fun saveLanguage(context: Context, language: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_LANG, language).apply()
+    }
+
+    fun saveAutoUpdate(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_AUTO_UPDATE, enabled).apply()
+    }
+
+    fun saveLastSubUpdate(context: Context, timeMs: Long) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putLong(KEY_LAST_UPDATE, timeMs).apply()
+    }
+
+    fun language(context: Context): String = load(context).language
 }
