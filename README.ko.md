@@ -10,19 +10,19 @@ Windows + Android 프록시 클라이언트 · 핑크·화이트 귀여운 UI ·
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
-현재 버전: **27.0.1-alpha** (알파)
+현재 버전: **27.0.1.1-alpha** (알파)
 
 </div>
 
 > [!WARNING]
-> **27.0.1-alpha는 알파 테스트 버전**으로 버그·충돌·미완성 기능이 있을 수 있습니다. 주의해서 본인 책임으로 사용하세요.
-> 공식 사이트 오픈: https://meowproxy.github.io ; 다운로드: [Release 27.0.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha).
+> **27.0.1.1-alpha는 알파 테스트 버전**으로 버그·충돌·미완성 기능이 있을 수 있습니다. 주의해서 본인 책임으로 사용하세요.
+> 공식 사이트 오픈: https://meowproxy.github.io ; 다운로드: [Release 27.0.1.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha).
 > Windows 구독 가져오기와 연결 확인 완료(generate_204 = 204), Android 가져오기와 VPN 권한 화면 확인 완료.
 
 ## 다운로드
 
 - 공식 사이트: https://meowproxy.github.io
-- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha (Windows 설치 파일 / 포터블, Android APK. 미서명으로 SmartScreen 경고 가능)
+- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha (Windows 설치 파일 / 포터블, Android APK. 미서명으로 SmartScreen 경고 가능)
 
 ## 배경
 
@@ -40,9 +40,10 @@ MeowProxy는 이 문제를 전제로 설계되었습니다.
   ss(SIP002 + 구형식) / hysteria2 / tuic
 - **카드형 노드 목록**: 선택 상태와 지연 시간이 한눈에
 - **세 가지 모드**: 규칙 / 글로벌 / 다이렉트, 한 번의 탭으로 전환
-- **pool-filter 원탭 가져오기 입구**: 자체 노드 풀과 연동
-  (공개 URL은 `windows/renderer/app.js`의 `POOL_FILTER_URL`에서 설정.
-  소스에 개인 구독 링크는 들어 있지 않습니다)
+- **pool-filter 원탭 가져오기(계획 중, 입구는 현재 숨김)**: 노드는 SSTP 프로토콜이며 현재 sing-box 1.13.13 코어는 지원하지 않습니다(SSTP는 sing-box 1.15+ 필요). 코어 업그레이드 후 개방 예정
+
+> [!WARNING]
+> **공지: pool-filter 원탭 가져오기 입구는 이번 버전에서 아직 열리지 않았습니다(UI에서 숨김).** 노드 풀의 노드는 SSTP 프로토콜이며 현재 sing-box 1.13.13 코어는 SSTP를 지원하지 않습니다(sing-box 1.15+ 필요). 본 프로젝트도 아직 SSTP 연결을 지원하지 않습니다. 코어 업그레이드 후 개방하니 지금 쓸 수 있다고 오해하지 마세요.
 
 ## 알림 이상 처리
 
@@ -121,12 +122,24 @@ cd android
 - [x] Windows 시스템 프록시, 트레이, CI 빌드와 연결 테스트
 - [x] Android 구독 가져오기, 핑크·화이트 UI, VPN 권한 흐름
 - [x] Clash YAML 구독 파싱
-- [x] 공식 사이트 오픈, 27.0.1-alpha Release 공개
-- [ ] 앱 내 다국어 UI(현재 UI는 중국어. README·사이트는 5개 언어)
-- [ ] 패키지 용량 축소
+- [x] 공식 사이트 오픈, 27.0.1.1-alpha Release 공개
+- [x] 앱 내 다국어 UI(中文 / English / 日本語 / 한국어 / Русский)
+- [x] 패키지 용량 축소(Android ABI별 APK, Windows 최대 압축 + Electron 로케일 축소)
+- [ ] pool-filter 원탭 가져오기(입구 숨김: 노드는 SSTP라 현재 sing-box 1.13.13 코어 미지원, SSTP는 sing-box 1.15+ 필요. 코어 업그레이드 후 개방)
+- [x] 구독 자동 업데이트(6시간마다) + Windows 로그인 시 실행
+- [x] 정보 페이지(공식 사이트 / 저장소 / 피드백 봇 / 라이선스 / 면책)
 - [ ] 서명(Windows 코드 서명, Android 정식 keystore)
-- [ ] pool-filter 원탭 가져오기 URL 설정과 실기기 테스트
-- [ ] 구독 자동 업데이트, 트래픽 통계, 자동 시작 등 다듬기
+- [ ] 트래픽 통계와 구독 사용량 / 만료 표시
+- [ ] 노드 지연 측정과 정렬
+- [ ] QR 코드 구독 가져오기
+- [ ] 설정 백업과 가져오기/내보내기
+- [ ] Windows TUN 모드
+- [ ] 앱별 프록시 / 사용자 지정 라우팅 규칙 편집
+- [ ] 앱 내 업데이트 확인
+- [ ] 로그 뷰어
+- [ ] 다크 모드
+- [ ] iOS 버전
+- [ ] 듀얼 코어 지원(Clash(mihomo) + sing-box, 프로토콜 범위 확대. 참고: mihomo도 SSTP 미지원)
 
 ## 참고
 

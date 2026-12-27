@@ -10,19 +10,19 @@ Windows + Android proxy client · Pink-white cute UI · Card-based node list
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
-Current version: **27.0.1-alpha** (alpha)
+Current version: **27.0.1.1-alpha** (alpha)
 
 </div>
 
 > [!WARNING]
-> **27.0.1-alpha is an alpha test build** — it may have bugs, crashes or incomplete features. Use with care at your own risk.
-> Official site is live: https://meowproxy.github.io ; downloads: [Release 27.0.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha).
+> **27.0.1.1-alpha is an alpha test build** — it may have bugs, crashes or incomplete features. Use with care at your own risk.
+> Official site is live: https://meowproxy.github.io ; downloads: [Release 27.0.1.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha).
 > Windows subscription import and connectivity are verified (generate_204 = 204); Android import and VPN authorization prompt are verified. See unfinished work below.
 
 ## Download
 
 - Official site: https://meowproxy.github.io
-- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha (Windows installer / portable, Android APK; unsigned, SmartScreen may warn)
+- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha (Windows installer / portable, Android APK; unsigned, SmartScreen may warn)
 
 ## Background
 
@@ -42,9 +42,10 @@ notifications on time.**
   ss (SIP002 + legacy) / hysteria2 / tuic
 - **Card-based node list**: selection state and latency at a glance
 - **Three modes**: rule / global / direct, one tap to switch
-- **pool-filter one-tap import entry**: hooks into our own node pool
-  (publish URL configured via `POOL_FILTER_URL` in
-  `windows/renderer/app.js`; no private subscriptions baked into the source)
+- **pool-filter one-tap import (planned, entry hidden for now)**: the pool nodes use SSTP, which the current sing-box 1.13.13 core does not support (SSTP needs sing-box 1.15+); it will open after a core upgrade
+
+> [!WARNING]
+> **Notice: the pool-filter one-tap import entry is not open in this version (hidden in the UI).** The pool nodes use SSTP, which the current sing-box 1.13.13 core does not support (SSTP needs sing-box 1.15+); this project does not support SSTP connections yet. The entry will open after a core upgrade — please do not assume it works now.
 
 ## Notification handling
 
@@ -127,12 +128,24 @@ cd android
 - [x] Windows system proxy, tray, CI builds and connectivity test
 - [x] Android subscription import, pink-white UI, VPN authorization flow
 - [x] Clash YAML subscription parsing
-- [x] Official site live, 27.0.1-alpha Release published
-- [ ] In-app multilingual UI (UI is Chinese for now; README/site in five languages)
-- [ ] Smaller package size (per-architecture / slimming)
+- [x] Official site live, 27.0.1.1-alpha Release published
+- [x] In-app multilingual UI (中文 / English / 日本語 / 한국어 / Русский)
+- [x] Smaller packages (Android per-ABI APKs; Windows maximum compression + trimmed Electron locales)
+- [ ] pool-filter one-tap import (entry hidden: nodes are SSTP, unsupported by the current sing-box 1.13.13 core; SSTP needs sing-box 1.15+, will open after a core upgrade)
+- [x] Subscription auto-update (every 6 hours) + Windows launch at login
+- [x] About page (site / repository / feedback bot / license / disclaimer)
 - [ ] Signing (Windows code signing, Android release keystore)
-- [ ] pool-filter one-tap import URL + end-to-end test
-- [ ] Subscription auto-update, traffic stats, autostart polish
+- [ ] Traffic statistics and subscription usage / expiry display
+- [ ] Node latency testing and sorting
+- [ ] QR-code subscription import
+- [ ] Config backup and import/export
+- [ ] Windows TUN mode
+- [ ] Per-app proxy / custom routing rule editor
+- [ ] In-app update check
+- [ ] Log viewer
+- [ ] Dark mode
+- [ ] iOS version
+- [ ] Dual-core support (Clash (mihomo) + sing-box, to broaden protocol coverage; note: mihomo does not support SSTP either)
 
 ## Notes
 

@@ -10,19 +10,19 @@ Windows + Android 代理客户端 · 粉白萌系 UI · 卡片式节点列表
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
-当前版本：**27.0.1-alpha**（测试版）
+当前版本：**27.0.1.1-alpha**（测试版）
 
 </div>
 
 > [!WARNING]
-> **27.0.1-alpha 是 Alpha 测试版**，可能有 bug、闪退或功能不全，谨慎使用、自行承担风险。
-> 官网已上线：https://meowproxy.github.io ；安装包见 [Release 27.0.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha)。
+> **27.0.1.1-alpha 是 Alpha 测试版**，可能有 bug、闪退或功能不全，谨慎使用、自行承担风险。
+> 官网已上线：https://meowproxy.github.io ；安装包见 [Release 27.0.1.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha)。
 > Windows 已实测导入订阅并连通（generate_204 返回 204）；Android 已实测导入订阅并弹出 VPN 授权。未完成项见下方。
 
 ## 下载
 
 - 官网：https://meowproxy.github.io
-- Release：https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha （Windows 安装包 / 便携版、Android APK，未签名，SmartScreen 可能警告）
+- Release：https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha （Windows 安装包 / 便携版、Android APK，未签名，SmartScreen 可能警告）
 
 ## 项目背景
 
@@ -38,8 +38,10 @@ MeowProxy 针对这一问题设计：**界面清晰，通知准时。**
 - **六协议解析**：vmess / vless（含 Reality）/ trojan / ss（SIP002 + 旧格式）/ hysteria2 / tuic
 - **卡片式节点列表**：选中状态与延迟一目了然
 - **三种模式**：规则 / 全局 / 直连，一键切换
-- **pool-filter 一键导入入口**：和自家节点池联动（发布地址在
-  `windows/renderer/app.js` 的 `POOL_FILTER_URL` 配置，源码不内置任何私人订阅）
+- **pool-filter 一键导入（计划中，入口暂隐藏）**：节点为 SSTP 协议，当前 sing-box 1.13.13 内核不支持（SSTP 需 sing-box 1.15+），等内核升级后开放
+
+> [!WARNING]
+> **声明：pool-filter 一键导入入口本版暂未开放（界面中已隐藏）。** 节点池节点为 SSTP 协议，当前 sing-box 1.13.13 内核不支持 SSTP（需 sing-box 1.15+）；本项目目前也不支持 SSTP 连接。等内核升级后再开放该入口，请勿误以为现在能用。
 
 ## 通知异常处理
 
@@ -114,12 +116,24 @@ cd android
 - [x] Windows 系统代理、托盘、CI 实测出包与连通测试
 - [x] Android 订阅导入、粉白 UI、VPN 授权流程
 - [x] Clash YAML 订阅格式解析
-- [x] 官网已上线、27.0.1-alpha Release 已发布
-- [ ] App 内多语言切换（目前 UI 为中文；README 与官网五语言）
-- [ ] 安装包体积压缩（分架构 / 瘦身）
+- [x] 官网已上线、27.0.1.1-alpha Release 已发布
+- [x] App 内多语言切换（中文 / English / 日本語 / 한국어 / Русский）
+- [x] 安装包瘦身（Android 按架构拆包；Windows 最高压缩 + 精简 Electron 语言包）
+- [ ] pool-filter 一键导入（入口暂隐藏：节点为 SSTP 协议，当前 sing-box 1.13.13 内核不支持，SSTP 需 sing-box 1.15+，等内核升级后开放）
+- [x] 订阅自动更新（每 6 小时）+ Windows 开机自启
+- [x] 关于页面（官网 / 仓库 / 反馈机器人 / 许可证 / 免责声明）
 - [ ] 签名（Windows 代码签名、Android 正式 keystore）
-- [ ] pool-filter 一键导入地址配置与实测
-- [ ] 订阅自动更新、流量统计、开机自启等完善
+- [ ] 流量统计与订阅用量 / 到期显示
+- [ ] 节点延迟测速与排序
+- [ ] 二维码扫码导入订阅
+- [ ] 配置备份与导入导出
+- [ ] Windows TUN 模式
+- [ ] 分应用代理 / 自定义分流规则编辑
+- [ ] 应用内检查更新
+- [ ] 日志查看器
+- [ ] 深色模式
+- [ ] iOS 版本
+- [ ] 双内核支持（Clash（mihomo）+ sing-box，扩大协议覆盖；注：mihomo 同样不支持 SSTP）
 
 ## 说明
 
@@ -146,9 +160,9 @@ around one promise: **your notifications arrive on time**. Push channels
 connections (`interrupt_exist_connections: false`), and urltest uses a 50ms
 tolerance to avoid flapping.
 
-Currently **27.0.1-alpha** (alpha test build — may have bugs/crashes, use with care).
+Currently **27.0.1.1-alpha** (alpha test build — may have bugs/crashes, use with care).
 Official site is live: https://meowproxy.github.io ; downloads are in
-[Release 27.0.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha).
+[Release 27.0.1.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha).
 Windows subscription import and connectivity are verified (generate_204 = 204);
 Android import and VPN authorization prompt are verified. See the TODO list above.
 Full English version: [README.en.md](README.en.md).

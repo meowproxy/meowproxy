@@ -10,19 +10,19 @@ Windows + Android プロキシクライアント · ピンク×ホワイトの�
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
-現在のバージョン：**27.0.1-alpha**（アルファ版）
+現在のバージョン：**27.0.1.1-alpha**（アルファ版）
 
 </div>
 
 > [!WARNING]
-> **27.0.1-alpha はアルファ版**です。バグ・クラッシュ・未完成機能の可能性があります。自己責任で慎重にご利用ください。
-> 公式サイト公開中：https://meowproxy.github.io ；ダウンロード：[Release 27.0.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha)。
+> **27.0.1.1-alpha はアルファ版**です。バグ・クラッシュ・未完成機能の可能性があります。自己責任で慎重にご利用ください。
+> 公式サイト公開中：https://meowproxy.github.io ；ダウンロード：[Release 27.0.1.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha)。
 > Windows は購読取込と接続を確認済み（generate_204 = 204）、Android は取込と VPN 許可画面を確認済みです。
 
 ## ダウンロード
 
 - 公式サイト：https://meowproxy.github.io
-- Release：https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha （Windows インストーラー / ポータブル、Android APK。未署名のため SmartScreen 警告の場合あり）
+- Release：https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha （Windows インストーラー / ポータブル、Android APK。未署名のため SmartScreen 警告の場合あり）
 
 ## 背景
 
@@ -41,9 +41,10 @@ MeowProxy はこの問題を前提に設計されています。
   ss（SIP002 + 旧形式）/ hysteria2 / tuic
 - **カード型ノードリスト**：選択状態と遅延が一目瞭然
 - **3つのモード**：ルール / グローバル / ダイレクト、ワンタップ切替
-- **pool-filter ワンタップ取込入口**：自家製ノードプールと連携
-  （公開URLは `windows/renderer/app.js` の `POOL_FILTER_URL` で設定。
-  ソースに個人用サブスクリプションは埋め込まれていません）
+- **pool-filter ワンタップ取込（計画中、入口は現在非表示）**：ノードは SSTP プロトコルで、現在の sing-box 1.13.13 コアは未対応（SSTP には sing-box 1.15+ が必要）。コア更新後に開放予定
+
+> [!WARNING]
+> **お知らせ：pool-filter ワンタップ取込入口は本バージョンでは未開放です（UIで非表示）。** ノードプールのノードは SSTP プロトコルで、現在の sing-box 1.13.13 コアは SSTP 未対応です（sing-box 1.15+ が必要）。本プロジェクトも現時点で SSTP 接続に対応していません。コア更新後に開放しますので、今使えると誤解しないでください。
 
 ## 通知異常への対応
 
@@ -123,12 +124,24 @@ cd android
 - [x] Windows システムプロキシ、トレイ、CI ビルドと接続テスト
 - [x] Android 購読取込、ピンク×ホワイトUI、VPN 許可フロー
 - [x] Clash YAML 購読解析
-- [x] 公式サイト公開、27.0.1-alpha Release 公開
-- [ ] アプリ内多言語UI（現在UIは中国語。README・サイトは5言語）
-- [ ] パッケージ容量の削減
+- [x] 公式サイト公開、27.0.1.1-alpha Release 公開
+- [x] アプリ内多言語UI（中文 / English / 日本語 / 한국어 / Русский）
+- [x] パッケージ容量の削減（Android ABI別APK、Windows 最大圧縮 + Electron ロケール削減）
+- [ ] pool-filter ワンタップ取込（入口非表示：ノードは SSTP で現在の sing-box 1.13.13 コア未対応、SSTP には sing-box 1.15+ が必要。コア更新後に開放）
+- [x] 購読自動更新（6時間ごと）+ Windows ログイン時起動
+- [x] 情報ページ（公式サイト / リポジトリ / フィードバックボット / ライセンス / 免責事項）
 - [ ] 署名（Windows コード署名、Android 正式 keystore）
-- [ ] pool-filter ワンタップ取込URL設定と実機テスト
-- [ ] 購読自動更新、通信量統計、自動起動などの仕上げ
+- [ ] 通信量統計と購読使用量 / 期限表示
+- [ ] ノード遅延測定と並べ替え
+- [ ] QRコードによる購読取込
+- [ ] 設定バックアップとインポート/エクスポート
+- [ ] Windows TUN モード
+- [ ] アプリ別プロキシ / カスタムルーティング規則エディタ
+- [ ] アプリ内アップデート確認
+- [ ] ログビューア
+- [ ] ダークモード
+- [ ] iOS 版
+- [ ] デュアルコア対応（Clash（mihomo）+ sing-box、対応プロトコルを拡大。注：mihomo も SSTP 未対応）
 
 ## 補足
 
