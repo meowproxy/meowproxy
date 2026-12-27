@@ -15,9 +15,9 @@
 
 # Per-ABI splits: the x86_64 emulator takes the x86_64 split,
 # falling back to the universal APK.
-APK=android/app/build/outputs/apk/debug/app-x86_64-debug.apk
+APK=android/app/build/outputs/apk/release/app-x86_64-release.apk
 if [ ! -f "$APK" ]; then
-  APK=android/app/build/outputs/apk/debug/app-universal-debug.apk
+  APK=android/app/build/outputs/apk/release/app-universal-release.apk
 fi
 echo "installing $APK"
 adb install -r "$APK"
