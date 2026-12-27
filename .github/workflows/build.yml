@@ -9,6 +9,9 @@ on:
       - "*.*.*-alpha"
       - "*.*.*-beta"
       - "*.*.*-rc*"
+      - "*.*.*.*-alpha"
+      - "*.*.*.*-beta"
+      - "*.*.*.*-rc*"
   workflow_dispatch:
 
 # sing-box core is pinned: Windows exe and Android libbox come from the
@@ -232,7 +235,7 @@ jobs:
           else
             gradle assembleDebug --stacktrace
           fi
-          ls -lh app/build/outputs/apk/debug/
+          ls -lh app/build/outputs/apk/debug/ && du -h app/build/outputs/apk/debug/*.apk
 
       # Enable KVM hardware acceleration on the Ubuntu runner. Without
       # this the emulator falls back to software emulation (-accel off /
@@ -273,7 +276,7 @@ jobs:
             android-screenshot.png
           if-no-files-found: ignore
 
-  # Tag push (e.g. 27.0.1-alpha) publishes a GitHub Release from the
+  # Tag push (e.g. 27.0.1.1-alpha) publishes a GitHub Release from the
   # installers built in this same run. Screenshots / ready JSON from the
   # artifacts are test evidence only and are never attached: they can
   # contain subscription node names.
@@ -294,16 +297,31 @@ jobs:
           mkdir -p release-assets
           find artifacts -type f -name "*.exe" \
             -exec cp -v {} release-assets/ \;
-          # Give the generic debug APK a versioned release name.
-          apk=$(find artifacts -type f -name "*.apk" | head -n 1)
-          if [ -n "$apk" ]; then
-            cp -v "$apk" "release-assets/MeowProxy-${GITHUB_REF_NAME}.apk"
-          fi
+          # Per-ABI APKs get versioned, architecture-suffixed names:
+          # MeowProxy-<tag>-arm64-v8a.apk / -armeabi-v7a / -x86_64 /
+          # -universal. A generic APK (splits off) keeps the plain name.
+          apk_count=0
+          for apk in $(find artifacts -type f -name "*.apk"); do
+            base=$(basename "$apk")
+            case "$base" in
+              *arm64-v8a*) abi="arm64-v8a" ;;
+              *armeabi-v7a*) abi="armeabi-v7a" ;;
+              *x86_64*) abi="x86_64" ;;
+              *universal*) abi="universal" ;;
+              *) abi="" ;;
+            esac
+            if [ -n "$abi" ]; then
+              cp -v "$apk" "release-assets/MeowProxy-${GITHUB_REF_NAME}-${abi}.apk"
+            else
+              cp -v "$apk" "release-assets/MeowProxy-${GITHUB_REF_NAME}.apk"
+            fi
+            apk_count=$((apk_count + 1))
+          done
           ls -lh release-assets/
           count=$(find release-assets -type f | wc -l)
-          echo "installer count: $count"
-          if [ "$count" -lt 2 ]; then
-            echo "::error::expected Windows exe(s) and Android APK, got $count file(s)"
+          echo "installer count: $count (APKs: $apk_count)"
+          if [ "$count" -lt 2 ] || [ "$apk_count" -lt 1 ]; then
+            echo "::error::expected Windows exe(s) and Android APK(s), got $count file(s), $apk_count APK(s)"
             exit 1
           fi
 
@@ -326,6 +344,7 @@ jobs:
             粉白界面的 Windows + Android 代理客户端，注重通知不异常：推送通道直连、切换节点不断开已有连接。
 
             - **Windows**：安装版（Setup）与便携版，未签名，首次运行 SmartScreen 可能弹出提示，确认来源后选择“仍要运行”。
-            - **Android**：APK，首次连接需同意系统 VPN 授权弹窗。
+            - **Android**：按架构拆分的 APK（arm64-v8a / armeabi-v7a / x86_64 / universal），大多数手机选 arm64-v8a；首次连接需同意系统 VPN 授权弹窗。
             - MeowProxy 只是代理工具，**不提供任何内置节点**，请导入你自己的订阅。
+            - **声明：pool-filter 一键导入入口本版暂未开放（界面中已隐藏）。** 节点池节点为 SSTP 协议，当前 sing-box 1.13.13 内核不支持 SSTP（需 sing-box 1.15+），本项目目前也不支持 SSTP 连接；等内核升级后再开放，请勿误以为现在能用。
             - 官网：https://meowproxy.github.io
