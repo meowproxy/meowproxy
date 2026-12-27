@@ -13,7 +13,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0-alpha"
+        versionName = "27.0.1-alpha"
         // No abiFilters: libbox.aar ships arm64-v8a / armeabi-v7a /
         // x86 / x86_64 native libraries and all of them are kept so the
         // same APK runs on real devices and the x86_64 CI emulator.
