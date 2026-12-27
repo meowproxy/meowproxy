@@ -35,12 +35,16 @@
       "ru"
     ],
     "nsis": {
+      "artifactName": "MeowProxy Setup 27.0.1.1-alpha.${ext}",
       "oneClick": true,
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "MeowProxy",
       "runAfterFinish": true
+    },
+    "portable": {
+      "artifactName": "MeowProxy 27.0.1.1-alpha.${ext}"
     }
   },
   "description": "MeowProxy - Windows proxy client (Electron shell, sing-box core)",
@@ -58,5 +62,5 @@
     "prestart": "node scripts/prepare.js",
     "start": "electron ."
   },
-  "version": "27.0.1.1-alpha"
+  "version": "27.0.1-alpha.1"
 }
