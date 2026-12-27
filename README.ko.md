@@ -6,7 +6,7 @@
 
 **알림을 제시간에 전달하는 프록시 클라이언트.**
 
-Windows + Android 프록시 클라이언트 · 다크 모던 UI · 카드형 노드 목록
+Windows + Android 프록시 클라이언트 · 핑크·화이트 귀여운 UI · 카드형 노드 목록
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
@@ -14,11 +14,15 @@ Windows + Android 프록시 클라이언트 · 다크 모던 UI · 카드형 노
 
 </div>
 
-> [!IMPORTANT]
-> MeowProxy는 현재 **MVP 뼈대 단계**로, UI와 핵심 로직은
-> 동작하고 테스트를 통과했지만 sing-box 코어가 아직 포함되지 않아 메인
-> 클라이언트로 쓰기에는 이릅니다. 진행 상황은 아래
-> [미완성 항목](#-미완성-항목)을 참고하세요.
+> [!WARNING]
+> **27.0.1-alpha는 알파 테스트 버전**으로 버그·충돌·미완성 기능이 있을 수 있습니다. 주의해서 본인 책임으로 사용하세요.
+> 공식 사이트 오픈: https://meowproxy.github.io ; 다운로드: [Release 27.0.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha).
+> Windows 구독 가져오기와 연결 확인 완료(generate_204 = 204), Android 가져오기와 VPN 권한 화면 확인 완료.
+
+## 다운로드
+
+- 공식 사이트: https://meowproxy.github.io
+- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha (Windows 설치 파일 / 포터블, Android APK. 미서명으로 SmartScreen 경고 가능)
 
 ## 배경
 
@@ -70,7 +74,7 @@ proxy-client/
 │   └── core.test.js      # 단위 테스트
 ├── windows/              # Electron 셸: 창, IPC, sing-box 프로세스 관리
 │   ├── main.js / preload.js
-│   └── renderer/         # 오리지널 다크 UI, 브라우저 미리보기 가능
+│   └── renderer/         # 오리지널 핑크·화이트 UI, 브라우저 미리보기 가능
 └── android/              # Kotlin + Jetpack Compose + VpnService
     └── app/src/main/java/com/even/meowproxy/
         ├── MainActivity.kt    # 카드 UI, 가져오기 대화상자, 모드 전환
@@ -80,7 +84,7 @@ proxy-client/
 ```
 
 프록시 코어는 오픈소스 [sing-box](https://github.com/SagerNet/sing-box)를
-통합할 예정입니다(패키징 시 업스트림 바이너리/라이브러리를 가져오는 방식이며,
+통합했습니다(패키징 시 업스트림 바이너리/라이브러리를 가져오는 방식이며,
 이 저장소에는 코어 소스가 없습니다). UI와 로직은 오리지널 구현으로,
 기존 클라이언트의 코드나 화면을 복사하지 않았습니다.
 
@@ -113,16 +117,16 @@ cd android
 
 ## 📋 미완성 항목
 
-- [ ] sing-box 코어 통합: Windows에 `sing-box.exe` 포함, Android에 libbox AAR 추가 후
-      TUN fd + 설정 전달
-- [ ] Windows 시스템 프록시 전환(비TUN 모드), 자동 시작, 트레이 아이콘
-- [ ] Android 백그라운드 구독 가져오기, 지연 측정, 트래픽 통계
-- [ ] Clash YAML 구독 파싱
-- [ ] 노드 영구 저장, 구독 자동 업데이트
-- [ ] pool-filter 공개 URL 설정과 원탭 가져오기 실기기 테스트
-- [ ] 앱 아이콘 연동(로고 완성, `logo.svg` / `logo.png`), 서명(Windows 코드 서명, Android keystore)
-- [ ] Gradle Wrapper, CI 빌드 검증
-
+- [x] sing-box 코어 통합(Windows sing-box.exe, Android libbox + VpnService)
+- [x] Windows 시스템 프록시, 트레이, CI 빌드와 연결 테스트
+- [x] Android 구독 가져오기, 핑크·화이트 UI, VPN 권한 흐름
+- [x] Clash YAML 구독 파싱
+- [x] 공식 사이트 오픈, 27.0.1-alpha Release 공개
+- [ ] 앱 내 다국어 UI(현재 UI는 중국어. README·사이트는 5개 언어)
+- [ ] 패키지 용량 축소
+- [ ] 서명(Windows 코드 서명, Android 정식 keystore)
+- [ ] pool-filter 원탭 가져오기 URL 설정과 실기기 테스트
+- [ ] 구독 자동 업데이트, 트래픽 통계, 자동 시작 등 다듬기
 
 ## 참고
 
@@ -130,7 +134,7 @@ cd android
   해당 라이선스를 따릅니다.
 - 실제 구독 링크나 토큰은 들어 있지 않습니다. 샘플 노드는 example.com
   자리 표시자입니다.
-- 공식 사이트 준비 중: meowproxy.github.io.
+- 공식 사이트 오픈: https://meowproxy.github.io .
 
 ---
 

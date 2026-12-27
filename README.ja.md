@@ -6,7 +6,7 @@
 
 **通知を時間どおりに届けるプロキシクライアント。**
 
-Windows + Android プロキシクライアント · ダークでモダンなUI · カード型ノードリスト
+Windows + Android プロキシクライアント · ピンク×ホワイトの萌えUI · カード型ノードリスト
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
@@ -14,11 +14,15 @@ Windows + Android プロキシクライアント · ダークでモダンなUI �
 
 </div>
 
-> [!IMPORTANT]
-> MeowProxy は現在 **MVP の骨組み段階**で、UI とコアロジックは
-> 動作・テスト済みですが、sing-box コアはまだ同梱されていないため、メインの
-> クライアントとしてはまだ使えません。進捗は下の
-> [未完成項目](#-未完成項目)をご覧ください。
+> [!WARNING]
+> **27.0.1-alpha はアルファ版**です。バグ・クラッシュ・未完成機能の可能性があります。自己責任で慎重にご利用ください。
+> 公式サイト公開中：https://meowproxy.github.io ；ダウンロード：[Release 27.0.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha)。
+> Windows は購読取込と接続を確認済み（generate_204 = 204）、Android は取込と VPN 許可画面を確認済みです。
+
+## ダウンロード
+
+- 公式サイト：https://meowproxy.github.io
+- Release：https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha （Windows インストーラー / ポータブル、Android APK。未署名のため SmartScreen 警告の場合あり）
 
 ## 背景
 
@@ -71,7 +75,7 @@ proxy-client/
 │   └── core.test.js      # ユニットテスト
 ├── windows/              # Electronシェル：ウィンドウ、IPC、sing-boxプロセス管理
 │   ├── main.js / preload.js
-│   └── renderer/         # オリジナルのダークUI、ブラウザでプレビュー可能
+│   └── renderer/         # オリジナルのピンク×ホワイトUI、ブラウザでプレビュー可能
 └── android/              # Kotlin + Jetpack Compose + VpnService
     └── app/src/main/java/com/even/meowproxy/
         ├── MainActivity.kt    # カードUI、取込ダイアログ、モード切替
@@ -81,7 +85,7 @@ proxy-client/
 ```
 
 プロキシコアにはオープンソースの
-[sing-box](https://github.com/SagerNet/sing-box) を統合予定
+[sing-box](https://github.com/SagerNet/sing-box) を統合済み
 （パッケージング時に上流のバイナリ/ライブラリを取り込む形で、
 本リポジトリにコアのソースは含まれません）。
 UI とロジックはオリジナル実装で、既存クライアントのコードや画面はコピーしていません。
@@ -115,16 +119,16 @@ cd android
 
 ## 📋 未完成項目
 
-- [ ] sing-box コア統合：Windows に `sing-box.exe` 同梱、Android に libbox AAR を追加し
-      TUN fd + 設定を渡す
-- [ ] Windows システムプロキシ切替（非TUNモード）、自動起動、トレイアイコン
-- [ ] Android バックグラウンドでのサブスクリプション取得、遅延測定、通信量統計
-- [ ] Clash YAML サブスクリプション解析
-- [ ] ノードの永続化、サブスクリプション自動更新
-- [ ] pool-filter 公開URL設定とワンタップ取込の実機テスト
-- [ ] アプリアイコン組み込み（ロゴ完成済み、`logo.svg` / `logo.png`）、署名（Windows コード署名、Android keystore）
-- [ ] Gradle Wrapper、CIでのビルド検証
-
+- [x] sing-box コア統合（Windows sing-box.exe、Android libbox + VpnService）
+- [x] Windows システムプロキシ、トレイ、CI ビルドと接続テスト
+- [x] Android 購読取込、ピンク×ホワイトUI、VPN 許可フロー
+- [x] Clash YAML 購読解析
+- [x] 公式サイト公開、27.0.1-alpha Release 公開
+- [ ] アプリ内多言語UI（現在UIは中国語。README・サイトは5言語）
+- [ ] パッケージ容量の削減
+- [ ] 署名（Windows コード署名、Android 正式 keystore）
+- [ ] pool-filter ワンタップ取込URL設定と実機テスト
+- [ ] 購読自動更新、通信量統計、自動起動などの仕上げ
 
 ## 補足
 
@@ -132,7 +136,7 @@ cd android
   そのライセンスに従います。
 - 実際のサブスクリプションリンクやトークンは埋め込まれていません。
   サンプルノードは example.com のプレースホルダーです。
-- 公式サイト準備中：meowproxy.github.io。
+- 公式サイト公開中：https://meowproxy.github.io 。
 
 ---
 

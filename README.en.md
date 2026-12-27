@@ -6,7 +6,7 @@
 
 **A proxy client that keeps notifications on time.**
 
-Windows + Android proxy client · Dark modern UI · Card-based node list
+Windows + Android proxy client · Pink-white cute UI · Card-based node list
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
@@ -14,11 +14,15 @@ Current version: **27.0.1-alpha** (alpha)
 
 </div>
 
-> [!IMPORTANT]
-> MeowProxy is currently an **MVP skeleton**. The UI and core
-> logic run and are tested, but the sing-box core is not bundled yet, so it
-> can't be your daily driver just yet. See
-> [Unfinished work](#-unfinished-work) for the current status.
+> [!WARNING]
+> **27.0.1-alpha is an alpha test build** — it may have bugs, crashes or incomplete features. Use with care at your own risk.
+> Official site is live: https://meowproxy.github.io ; downloads: [Release 27.0.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha).
+> Windows subscription import and connectivity are verified (generate_204 = 204); Android import and VPN authorization prompt are verified. See unfinished work below.
+
+## Download
+
+- Official site: https://meowproxy.github.io
+- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha (Windows installer / portable, Android APK; unsigned, SmartScreen may warn)
 
 ## Background
 
@@ -73,7 +77,7 @@ proxy-client/
 │   └── core.test.js      # Unit tests
 ├── windows/              # Electron shell: window, IPC, sing-box process management
 │   ├── main.js / preload.js
-│   └── renderer/         # Original dark UI, previewable in a browser
+│   └── renderer/         # Original pink-white UI, previewable in a browser
 └── android/              # Kotlin + Jetpack Compose + VpnService
     └── app/src/main/java/com/even/meowproxy/
         ├── MainActivity.kt    # Card UI, import dialog, mode switch
@@ -82,7 +86,7 @@ proxy-client/
         └── SingBoxConfig.kt   # sing-box config generation
 ```
 
-The proxy core will integrate the open-source
+The proxy core integrates the open-source
 [sing-box](https://github.com/SagerNet/sing-box) (upstream binary/library
 added at packaging time; this repo contains no core source). UI and logic
 are original work — no code or interface copied from existing clients.
@@ -119,16 +123,16 @@ cd android
 
 ## 📋 Unfinished work
 
-- [ ] sing-box core integration: bundle `sing-box.exe` on Windows; add the
-      libbox AAR on Android and hand it the TUN fd + config
-- [ ] Windows system-proxy toggle (non-TUN mode), autostart, tray icon
-- [ ] Android background subscription fetch, latency probing, traffic stats
-- [ ] Clash YAML subscription parsing
-- [ ] Node persistence, subscription auto-update
-- [ ] pool-filter publish URL + one-tap import end-to-end test
-- [ ] App-icon integration (logo done, see `logo.svg` / `logo.png`), signing (Windows code signing, Android keystore)
-- [ ] Gradle Wrapper, CI-verified builds
-
+- [x] sing-box core integration (Windows sing-box.exe; Android libbox + VpnService)
+- [x] Windows system proxy, tray, CI builds and connectivity test
+- [x] Android subscription import, pink-white UI, VPN authorization flow
+- [x] Clash YAML subscription parsing
+- [x] Official site live, 27.0.1-alpha Release published
+- [ ] In-app multilingual UI (UI is Chinese for now; README/site in five languages)
+- [ ] Smaller package size (per-architecture / slimming)
+- [ ] Signing (Windows code signing, Android release keystore)
+- [ ] pool-filter one-tap import URL + end-to-end test
+- [ ] Subscription auto-update, traffic stats, autostart polish
 
 ## Notes
 
@@ -136,7 +140,7 @@ cd android
   project under its own license.
 - No real subscription links or tokens are baked in; sample nodes use
   example.com placeholders.
-- Official site in preparation: meowproxy.github.io.
+- Official site is live: https://meowproxy.github.io .
 
 ---
 

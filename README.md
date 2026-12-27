@@ -6,7 +6,7 @@
 
 **让通知准时到达的代理客户端。**
 
-Windows + Android 代理客户端 · 深色现代 UI · 卡片式节点列表
+Windows + Android 代理客户端 · 粉白萌系 UI · 卡片式节点列表
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
@@ -14,10 +14,15 @@ Windows + Android 代理客户端 · 深色现代 UI · 卡片式节点列表
 
 </div>
 
-> [!IMPORTANT]
-> MeowProxy 目前处于 **MVP 骨架阶段**，UI 和核心逻辑已经能跑、能测，
-> 但 sing-box 内核还没打包进来，暂时不能当主力客户端用。具体进度见下方
-> [未完成项](#-未完成项)。
+> [!WARNING]
+> **27.0.1-alpha 是 Alpha 测试版**，可能有 bug、闪退或功能不全，谨慎使用、自行承担风险。
+> 官网已上线：https://meowproxy.github.io ；安装包见 [Release 27.0.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha)。
+> Windows 已实测导入订阅并连通（generate_204 返回 204）；Android 已实测导入订阅并弹出 VPN 授权。未完成项见下方。
+
+## 下载
+
+- 官网：https://meowproxy.github.io
+- Release：https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha （Windows 安装包 / 便携版、Android APK，未签名，SmartScreen 可能警告）
 
 ## 项目背景
 
@@ -64,7 +69,7 @@ proxy-client/
 │   └── core.test.js      # 单元测试
 ├── windows/              # Electron 壳：窗口、IPC、sing-box 进程管理
 │   ├── main.js / preload.js
-│   └── renderer/         # 原创深色 UI，浏览器直接打开就能预览
+│   └── renderer/         # 原创粉白 UI，浏览器直接打开就能预览
 └── android/              # Kotlin + Jetpack Compose + VpnService
     └── app/src/main/java/com/even/meowproxy/
         ├── MainActivity.kt    # 卡片 UI、导入弹窗、模式切换
@@ -73,7 +78,7 @@ proxy-client/
         └── SingBoxConfig.kt   # sing-box 配置生成
 ```
 
-代理内核计划集成开源 [sing-box](https://github.com/SagerNet/sing-box)
+代理内核已集成开源 [sing-box](https://github.com/SagerNet/sing-box)
 （打包时引入上游二进制/库，本仓库不包含内核源码）。UI 与逻辑均为原创实现，
 没有复制任何现有客户端的代码或界面。
 
@@ -105,22 +110,22 @@ cd android
 
 ## 📋 未完成项
 
-- [ ] sing-box 内核集成：Windows 打包 `sing-box.exe`；Android 引入 libbox AAR，
-      把 TUN fd + 配置交给内核
-- [ ] Windows 系统代理开关（非 TUN 模式）、开机自启、托盘
-- [ ] Android 订阅 URL 后台拉取、测速实现、流量统计
-- [ ] Clash YAML 订阅格式解析
-- [ ] 节点持久化存储、订阅自动更新
-- [ ] pool-filter 发布地址配置与一键导入实测
-- [ ] 应用图标接入（logo 已完成，见 `logo.svg` / `logo.png`）、签名（Windows 代码签名、Android keystore）
-- [ ] Gradle Wrapper、CI 实测出包
-
+- [x] sing-box 内核集成（Windows 打包 sing-box.exe；Android libbox + VpnService）
+- [x] Windows 系统代理、托盘、CI 实测出包与连通测试
+- [x] Android 订阅导入、粉白 UI、VPN 授权流程
+- [x] Clash YAML 订阅格式解析
+- [x] 官网已上线、27.0.1-alpha Release 已发布
+- [ ] App 内多语言切换（目前 UI 为中文；README 与官网五语言）
+- [ ] 安装包体积压缩（分架构 / 瘦身）
+- [ ] 签名（Windows 代码签名、Android 正式 keystore）
+- [ ] pool-filter 一键导入地址配置与实测
+- [ ] 订阅自动更新、流量统计、开机自启等完善
 
 ## 说明
 
 - 本项目为原创实现，内核 sing-box 为上游开源项目，遵循其许可证。
 - 不内置任何真实订阅链接或 token，示例节点均为 example.com 占位。
-- 官网筹备中：meowproxy.github.io。
+- 官网已上线：https://meowproxy.github.io 。
 
 ---
 
@@ -135,16 +140,17 @@ cd android
 
 ## MeowProxy (English summary)
 
-A Windows + Android proxy client with a dark, modern, card-based UI — built
+A Windows + Android proxy client with a pink-white, cute, card-based UI — built
 around one promise: **your notifications arrive on time**. Push channels
 (APNs/FCM) always bypass the proxy, node switching never kills existing
 connections (`interrupt_exist_connections: false`), and urltest uses a 50ms
 tolerance to avoid flapping.
 
-Currently at MVP-skeleton stage: UI and core logic (subscription import,
-vmess/vless/trojan/ss/hysteria2/tuic parsing, rules, sing-box config
-generation) work and are unit-tested (`node --test core/core.test.js`), but
-the sing-box core is not bundled yet — see the TODO list above.
+Currently **27.0.1-alpha** (alpha test build — may have bugs/crashes, use with care).
+Official site is live: https://meowproxy.github.io ; downloads are in
+[Release 27.0.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1-alpha).
+Windows subscription import and connectivity are verified (generate_204 = 204);
+Android import and VPN authorization prompt are verified. See the TODO list above.
 Full English version: [README.en.md](README.en.md).
 
 </details>
