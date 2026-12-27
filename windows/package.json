@@ -25,6 +25,22 @@
         "nsis",
         "portable"
       ]
+    },
+    "compression": "maximum",
+    "electronLanguages": [
+      "en-US",
+      "zh-CN",
+      "ja",
+      "ko",
+      "ru"
+    ],
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MeowProxy",
+      "runAfterFinish": true
     }
   },
   "description": "MeowProxy - Windows proxy client (Electron shell, sing-box core)",
@@ -42,5 +58,5 @@
     "prestart": "node scripts/prepare.js",
     "start": "electron ."
   },
-  "version": "27.0.1-alpha"
+  "version": "27.0.1.1-alpha"
 }

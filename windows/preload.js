@@ -8,6 +8,10 @@ contextBridge.exposeInMainWorld("meowProxy", {
   stopCore: () => ipcRenderer.invoke("core:stop"),
   getCoreStatus: () => ipcRenderer.invoke("core:status"),
   getCoreLogs: () => ipcRenderer.invoke("core:logs"),
+  getLaunchAtLogin: () => ipcRenderer.invoke("settings:get-launch-at-login"),
+  setLaunchAtLogin: (enabled) =>
+    ipcRenderer.invoke("settings:set-launch-at-login", Boolean(enabled)),
+  setLanguage: (lang) => ipcRenderer.invoke("settings:set-language", lang),
   // Push events from the main process. Each returns an unsubscribe fn.
   onCoreStatus: (cb) => {
     const listener = (_e, status) => cb(status);

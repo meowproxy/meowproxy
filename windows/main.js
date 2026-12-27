@@ -62,6 +62,37 @@ const coreState = {
 };
 const logLines = [];
 
+// UI language for tray labels (renderer owns the full string table and
+// pushes its choice here; persisted so the tray matches on next launch).
+const TRAY_STRINGS = {
+  zh: { show: "显示", disconnect: "断开", quit: "退出", on: "MeowProxy · 已连接", off: "MeowProxy · 未连接" },
+  en: { show: "Show", disconnect: "Disconnect", quit: "Quit", on: "MeowProxy · Connected", off: "MeowProxy · Disconnected" },
+  ja: { show: "表示", disconnect: "切断", quit: "終了", on: "MeowProxy · 接続済み", off: "MeowProxy · 未接続" },
+  ko: { show: "표시", disconnect: "연결 해제", quit: "종료", on: "MeowProxy · 연결됨", off: "MeowProxy · 연결 안 됨" },
+  ru: { show: "Показать", disconnect: "Отключить", quit: "Выход", on: "MeowProxy · Подключено", off: "MeowProxy · Отключено" },
+};
+let uiLanguage = "zh";
+function trayText() { return TRAY_STRINGS[uiLanguage] || TRAY_STRINGS.zh; }
+function settingsFilePath() {
+  return path.join(app.getPath("userData"), "settings.json");
+}
+function loadUiLanguage() {
+  try {
+    const data = JSON.parse(fs.readFileSync(settingsFilePath(), "utf8"));
+    if (TRAY_STRINGS[data.language]) uiLanguage = data.language;
+  } catch { /* first run */ }
+}
+function saveUiLanguage(lang) {
+  if (!TRAY_STRINGS[lang]) return;
+  uiLanguage = lang;
+  try {
+    fs.mkdirSync(path.dirname(settingsFilePath()), { recursive: true });
+    fs.writeFileSync(settingsFilePath(),
+      JSON.stringify({ language: lang }, null, 2));
+  } catch { /* non-fatal */ }
+  updateTrayMenu();
+}
+
 function sanitize(text, extraSecrets = []) {
   let out = String(text == null ? "" : text);
   const secrets = [CI_SUB_URL, ...extraSecrets].filter(Boolean);
@@ -416,19 +447,19 @@ function trayIcon() {
 function updateTrayMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: "显示", click: showMainWindow },
+    { label: trayText().show, click: showMainWindow },
     {
-      label: "断开",
+      label: trayText().disconnect,
       enabled: coreState.running,
       click: () => { stopCore().catch(() => {}); },
     },
     { type: "separator" },
     {
-      label: "退出",
+      label: trayText().quit,
       click: () => { isQuitting = true; app.quit(); },
     },
   ]));
-  tray.setToolTip(coreState.running ? "MeowProxy · 已连接" : "MeowProxy · 未连接");
+  tray.setToolTip(coreState.running ? trayText().on : trayText().off);
 }
 
 function createTray() {
@@ -550,6 +581,21 @@ async function runAutomation(win) {
       if (win.isMinimized()) win.restore();
       win.show();
       win.focus();
+      // Optional real-screenshot hooks: switch UI language and/or
+      // open the About dialog in the actual packaged window.
+      const shotLang = process.env.MEOWPROXY_SCREENSHOT_LANG || "";
+      if (/^(zh|en|ja|ko|ru)$/.test(shotLang)) {
+        await win.webContents.executeJavaScript(
+          `(() => { const s = document.getElementById("langSelect");` +
+          ` if (s) { s.value = ${JSON.stringify(shotLang)};` +
+          ` s.dispatchEvent(new Event("change")); } })()`
+        ).catch(() => {});
+      }
+      if (process.env.MEOWPROXY_SCREENSHOT_ABOUT === "1") {
+        await win.webContents.executeJavaScript(
+          `document.querySelector('[data-page="about"]')?.click()`
+        ).catch(() => {});
+      }
       await new Promise((resolve) => setTimeout(resolve, 3000));
       const image = await win.webContents.capturePage();
       fs.mkdirSync(path.dirname(path.resolve(CI_SCREENSHOT)), { recursive: true });
@@ -589,6 +635,35 @@ ipcMain.handle("core:stop", async () => stopCore());
 ipcMain.handle("core:status", async () => coreStatus());
 ipcMain.handle("core:logs", async () => [...logLines]);
 
+// Launch-at-login via the OS login item (Windows registry Run key under
+// the hood). Only meaningful for the packaged app; in dev the exe is
+// Electron itself, so report unsupported instead of registering that.
+function launchAtLoginState() {
+  const supported = process.platform === "win32" && app.isPackaged;
+  let enabled = false;
+  if (supported) {
+    try {
+      enabled = app.getLoginItemSettings({ path: process.execPath }).openAtLogin;
+    } catch { enabled = false; }
+  }
+  return { supported, enabled };
+}
+ipcMain.handle("settings:get-launch-at-login", async () => launchAtLoginState());
+ipcMain.handle("settings:set-launch-at-login", async (_e, enabled) => {
+  const state = launchAtLoginState();
+  if (!state.supported) return state;
+  app.setLoginItemSettings({
+    openAtLogin: Boolean(enabled),
+    path: process.execPath,
+    args: [],
+  });
+  return launchAtLoginState();
+});
+ipcMain.handle("settings:set-language", async (_e, lang) => {
+  saveUiLanguage(String(lang || "zh"));
+  return { language: uiLanguage };
+});
+
 // ---- app lifecycle ----------------------------------------------------------
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) {
@@ -597,6 +672,7 @@ if (!gotSingleInstanceLock) {
   app.on("second-instance", showMainWindow);
 
   app.whenReady().then(() => {
+    loadUiLanguage();
     if (process.platform === "win32") app.setAppUserModelId("com.even.meowproxy");
     const win = createWindow();
     createTray();
