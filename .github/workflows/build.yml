@@ -2,6 +2,13 @@ name: Build MeowProxy
 
 on:
   push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
+      - "*.*.*-alpha"
+      - "*.*.*-beta"
+      - "*.*.*-rc*"
   workflow_dispatch:
 
 # sing-box core is pinned: Windows exe and Android libbox come from the
@@ -265,3 +272,60 @@ jobs:
             android/app/build/outputs/apk/debug/*.apk
             android-screenshot.png
           if-no-files-found: ignore
+
+  # Tag push (e.g. 27.0.1-alpha) publishes a GitHub Release from the
+  # installers built in this same run. Screenshots / ready JSON from the
+  # artifacts are test evidence only and are never attached: they can
+  # contain subscription node names.
+  release:
+    runs-on: ubuntu-latest
+    needs: [windows, android]
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Collect installers only
+        run: |
+          mkdir -p release-assets
+          find artifacts -type f -name "*.exe" \
+            -exec cp -v {} release-assets/ \;
+          # Give the generic debug APK a versioned release name.
+          apk=$(find artifacts -type f -name "*.apk" | head -n 1)
+          if [ -n "$apk" ]; then
+            cp -v "$apk" "release-assets/MeowProxy-${GITHUB_REF_NAME}.apk"
+          fi
+          ls -lh release-assets/
+          count=$(find release-assets -type f | wc -l)
+          echo "installer count: $count"
+          if [ "$count" -lt 2 ]; then
+            echo "::error::expected Windows exe(s) and Android APK, got $count file(s)"
+            exit 1
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: MeowProxy ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}
+          fail_on_unmatched_files: true
+          files: release-assets/*
+          body: |
+            > [!WARNING]
+            > **Alpha 测试版警告：这不是正式版。** 本版本可能存在 Bug、闪退、连接失败或功能不完整等问题，请勿在重要场景中依赖它；遇到问题请到 Issues 反馈。下载和安装即表示你了解并接受 Alpha 测试版的风险。
+            >
+            > **Alpha warning: this is not a stable release.** It may contain bugs, crashes, connection failures, or incomplete features. Do not rely on it for anything important, and please report problems in Issues.
+
+            ## MeowProxy ${{ github.ref_name }}
+
+            粉白界面的 Windows + Android 代理客户端，注重通知不异常：推送通道直连、切换节点不断开已有连接。
+
+            - **Windows**：安装版（Setup）与便携版，未签名，首次运行 SmartScreen 可能弹出提示，确认来源后选择“仍要运行”。
+            - **Android**：APK，首次连接需同意系统 VPN 授权弹窗。
+            - MeowProxy 只是代理工具，**不提供任何内置节点**，请导入你自己的订阅。
+            - 官网：https://meowproxy.github.io
