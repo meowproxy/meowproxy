@@ -10,6 +10,8 @@ Windows + Android 프록시 클라이언트 · 다크 모던 UI · 카드형 노
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
+현재 버전: **27.0.1-alpha** (알파)
+
 </div>
 
 > [!IMPORTANT]

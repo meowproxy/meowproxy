@@ -10,6 +10,8 @@ Windows + Android proxy client · Dark modern UI · Card-based node list
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
+Current version: **27.0.1-alpha** (alpha)
+
 </div>
 
 > [!IMPORTANT]

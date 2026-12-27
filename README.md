@@ -10,6 +10,8 @@ Windows + Android 代理客户端 · 深色现代 UI · 卡片式节点列表
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
+当前版本：**27.0.1-alpha**（测试版）
+
 </div>
 
 > [!IMPORTANT]

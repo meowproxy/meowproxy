@@ -10,6 +10,8 @@ Windows + Android プロキシクライアント · ダークでモダンなUI �
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
+現在のバージョン：**27.0.1-alpha**（アルファ版）
+
 </div>
 
 > [!IMPORTANT]
