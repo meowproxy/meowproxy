@@ -116,6 +116,7 @@ jobs:
       # window to appear, then capture the full screen with PowerShell
       # (System.Drawing CopyFromScreen) as installer-screenshot.png.
       - name: Installer screenshot
+        continue-on-error: true
         shell: pwsh
         run: |
           $setup = Get-ChildItem windows/dist -Filter "*Setup*.exe" | Select-Object -First 1
@@ -232,15 +233,18 @@ jobs:
       # APK is never silently published as a release.
       - name: Decode Android signing keystore
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_BASE64_1: ${{ secrets.ANDROID_KEYSTORE_BASE64_1 }}
+          ANDROID_KEYSTORE_BASE64_2: ${{ secrets.ANDROID_KEYSTORE_BASE64_2 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "::error::Android signing secrets missing. Set ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD in repository secrets."
+          if [ -z "$ANDROID_KEYSTORE_BASE64_1" ] || [ -z "$ANDROID_KEYSTORE_BASE64_2" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Android signing secrets missing. Set ANDROID_KEYSTORE_BASE64_1, ANDROID_KEYSTORE_BASE64_2, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD in repository secrets."
             exit 1
           fi
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keystore.p12"
+          printf '%s%s' "$ANDROID_KEYSTORE_BASE64_1" "$ANDROID_KEYSTORE_BASE64_2" | base64 -d > "$RUNNER_TEMP/keystore.p12"
+          ls -l "$RUNNER_TEMP/keystore.p12"
+          keytool -list -keystore "$RUNNER_TEMP/keystore.p12" -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias meowproxy
           chmod 600 "$RUNNER_TEMP/keystore.p12"
           {
             echo "KEYSTORE_PATH=$RUNNER_TEMP/keystore.p12"
