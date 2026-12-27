@@ -12,11 +12,22 @@ android {
         applicationId = "com.even.meowproxy"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "27.0.1-alpha"
-        // No abiFilters: libbox.aar ships arm64-v8a / armeabi-v7a /
-        // x86 / x86_64 native libraries and all of them are kept so the
-        // same APK runs on real devices and the x86_64 CI emulator.
+        versionCode = 2
+        versionName = "27.0.1.1-alpha"
+        // libbox.aar ships native libraries per ABI; splits below keep
+        // each APK to one architecture (x86 32-bit is dropped entirely).
+    }
+
+    // Per-ABI APKs so users download only their architecture instead of
+    // the ~103 MB universal build. universalApk stays for CI emulator
+    // fallback and anyone unsure of their ABI.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = true
+        }
     }
 
     buildFeatures { compose = true }
