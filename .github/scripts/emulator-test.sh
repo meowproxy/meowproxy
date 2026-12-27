@@ -13,7 +13,14 @@
 # disconnected app; with it we auto-import, auto-connect, accept the
 # VPN permission dialog, and screenshot the connected state.
 
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+# Per-ABI splits: the x86_64 emulator takes the x86_64 split,
+# falling back to the universal APK.
+APK=android/app/build/outputs/apk/debug/app-x86_64-debug.apk
+if [ ! -f "$APK" ]; then
+  APK=android/app/build/outputs/apk/debug/app-universal-debug.apk
+fi
+echo "installing $APK"
+adb install -r "$APK"
 
 if [ -z "${MEOWPROXY_SUB_URL:-}" ]; then
   adb shell am start -n com.even.meowproxy/.MainActivity
