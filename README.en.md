@@ -22,7 +22,7 @@ Current version: **27.0.1.1-alpha** (alpha)
 ## Download
 
 - Official site: https://meowproxy.github.io
-- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha (Windows installer / portable, Android APK; unsigned, SmartScreen may warn)
+- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha (Windows installer / portable unsigned, SmartScreen may warn; Android APKs are release-signed, upgrades install over the old version)
 
 ## Background
 
@@ -134,7 +134,7 @@ cd android
 - [ ] pool-filter one-tap import (entry hidden: nodes are SSTP, unsupported by the current sing-box 1.13.13 core; SSTP needs sing-box 1.15+, will open after a core upgrade)
 - [x] Subscription auto-update (every 6 hours) + Windows launch at login
 - [x] About page (site / repository / feedback bot / license / disclaimer)
-- [ ] Signing (Windows code signing, Android release keystore)
+- [ ] Windows code signing (Android APKs are release-signed; Windows not signed yet, SignPath free open-source signing planned)
 - [ ] Traffic statistics and subscription usage / expiry display
 - [ ] Node latency testing and sorting
 - [ ] QR-code subscription import
@@ -173,3 +173,11 @@ USDT (TRC20): `TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS`
 Please make sure to choose the TRC20 network; sending on the wrong network may lose the funds.
 
 > **Note**: MeowProxy is only a proxy client tool and does not provide any built-in nodes. Users must import their own subscription or node links.
+
+## Code signing policy
+
+Windows builds are planned to be signed through the SignPath Foundation free
+open-source program. See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for
+the signing roles, build process, and manual approval flow.
+
+Free code signing provided by SignPath.io, certificate by SignPath Foundation

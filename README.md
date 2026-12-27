@@ -22,7 +22,7 @@ Windows + Android 代理客户端 · 粉白萌系 UI · 卡片式节点列表
 ## 下载
 
 - 官网：https://meowproxy.github.io
-- Release：https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha （Windows 安装包 / 便携版、Android APK，未签名，SmartScreen 可能警告）
+- Release：https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha （Windows 安装包 / 便携版未签名，SmartScreen 可能警告；Android APK 已正式签名，升级安装无需先卸载）
 
 ## 项目背景
 
@@ -122,7 +122,7 @@ cd android
 - [ ] pool-filter 一键导入（入口暂隐藏：节点为 SSTP 协议，当前 sing-box 1.13.13 内核不支持，SSTP 需 sing-box 1.15+，等内核升级后开放）
 - [x] 订阅自动更新（每 6 小时）+ Windows 开机自启
 - [x] 关于页面（官网 / 仓库 / 反馈机器人 / 许可证 / 免责声明）
-- [ ] 签名（Windows 代码签名、Android 正式 keystore）
+- [ ] Windows 代码签名（Android APK 已正式签名；Windows 暂未签名，计划申请 SignPath 开源免费签名）
 - [ ] 流量统计与订阅用量 / 到期显示
 - [ ] 节点延迟测速与排序
 - [ ] 二维码扫码导入订阅
@@ -179,3 +179,9 @@ USDT（TRC20）：`TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS`
 请务必选择 TRC20 网络，选错网络资产可能找不回来。
 
 > **说明**：MeowProxy 只是一款代理客户端工具，不提供任何内置节点。节点需用户自行导入订阅或节点链接。
+
+## 代码签名政策
+
+Windows 版计划通过 SignPath Foundation 开源免费签名。签名政策（角色、构建与人工批准流程）见 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)。
+
+Free code signing provided by SignPath.io, certificate by SignPath Foundation

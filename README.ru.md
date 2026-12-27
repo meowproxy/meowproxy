@@ -22,7 +22,7 @@
 ## Загрузка
 
 - Официальный сайт: https://meowproxy.github.io
-- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha (Windows установщик / portable, Android APK; без подписи, SmartScreen может предупреждать)
+- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha (Windows установщик / portable без подписи, SmartScreen может предупреждать; Android APK подписаны release-ключом, обновление ставится поверх)
 
 ## Предыстория
 
@@ -134,7 +134,7 @@ cd android
 - [ ] Импорт pool-filter в один тап (вход скрыт: узлы SSTP не поддерживаются текущим ядром sing-box 1.13.13; SSTP нужен sing-box 1.15+, откроется после обновления ядра)
 - [x] Автообновление подписки (каждые 6 часов) + запуск при входе в Windows
 - [x] Страница «О программе» (сайт / репозиторий / бот обратной связи / лицензия / отказ от ответственности)
-- [ ] Подпись (Windows code signing, Android release keystore)
+- [ ] Подпись Windows (Android APK уже подписаны; Windows пока без подписи, планируется бесплатная подпись SignPath для open source)
 - [ ] Статистика трафика и расход / срок подписки
 - [ ] Измерение задержки узлов и сортировка
 - [ ] Импорт подписки по QR-коду
@@ -173,3 +173,5 @@ USDT (TRC20): `TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS`
 Обязательно выбирайте сеть TRC20: отправка по другой сети может привести к потере средств.
 
 > **Примечание**: MeowProxy — только прокси-клиент и не предоставляет встроенных узлов. Узлы пользователь импортирует сам.
+
+Code signing policy: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) — Free code signing provided by SignPath.io, certificate by SignPath Foundation

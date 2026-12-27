@@ -22,7 +22,7 @@ Windows + Android プロキシクライアント · ピンク×ホワイトの�
 ## ダウンロード
 
 - 公式サイト：https://meowproxy.github.io
-- Release：https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha （Windows インストーラー / ポータブル、Android APK。未署名のため SmartScreen 警告の場合あり）
+- Release：https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha （Windows インストーラー / ポータブルは未署名のため SmartScreen 警告の場合あり。Android APK は正式署名済みで、上書きアップグレード可能）
 
 ## 背景
 
@@ -130,7 +130,7 @@ cd android
 - [ ] pool-filter ワンタップ取込（入口非表示：ノードは SSTP で現在の sing-box 1.13.13 コア未対応、SSTP には sing-box 1.15+ が必要。コア更新後に開放）
 - [x] 購読自動更新（6時間ごと）+ Windows ログイン時起動
 - [x] 情報ページ（公式サイト / リポジトリ / フィードバックボット / ライセンス / 免責事項）
-- [ ] 署名（Windows コード署名、Android 正式 keystore）
+- [ ] Windows コード署名（Android APK は正式署名済み。Windows は未署名、SignPath のオープンソース無料署名を申請予定）
 - [ ] 通信量統計と購読使用量 / 期限表示
 - [ ] ノード遅延測定と並べ替え
 - [ ] QRコードによる購読取込
@@ -169,3 +169,5 @@ USDT（TRC20）：`TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS`
 必ず TRC20 ネットワークを選んでください。間違えると資産を失う可能性があります。
 
 > **注記**：MeowProxy はプロキシクライアントツールのみで、内蔵ノードは提供しません。ノードはユーザーが自身でインポートしてください。
+
+Code signing policy: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) — Free code signing provided by SignPath.io, certificate by SignPath Foundation

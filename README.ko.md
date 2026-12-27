@@ -22,7 +22,7 @@ Windows + Android 프록시 클라이언트 · 핑크·화이트 귀여운 UI ·
 ## 다운로드
 
 - 공식 사이트: https://meowproxy.github.io
-- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha (Windows 설치 파일 / 포터블, Android APK. 미서명으로 SmartScreen 경고 가능)
+- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha (Windows 설치 파일 / 포터블은 미서명으로 SmartScreen 경고 가능. Android APK는 정식 서명되어 덮어쓰기 업그레이드 가능)
 
 ## 배경
 
@@ -128,7 +128,7 @@ cd android
 - [ ] pool-filter 원탭 가져오기(입구 숨김: 노드는 SSTP라 현재 sing-box 1.13.13 코어 미지원, SSTP는 sing-box 1.15+ 필요. 코어 업그레이드 후 개방)
 - [x] 구독 자동 업데이트(6시간마다) + Windows 로그인 시 실행
 - [x] 정보 페이지(공식 사이트 / 저장소 / 피드백 봇 / 라이선스 / 면책)
-- [ ] 서명(Windows 코드 서명, Android 정식 keystore)
+- [ ] Windows 코드 서명(Android APK는 정식 서명 완료. Windows는 미서명, SignPath 오픈소스 무료 서명 신청 예정)
 - [ ] 트래픽 통계와 구독 사용량 / 만료 표시
 - [ ] 노드 지연 측정과 정렬
 - [ ] QR 코드 구독 가져오기
@@ -167,3 +167,5 @@ USDT (TRC20): `TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS`
 반드시 TRC20 네트워크를 선택하세요. 잘못 보내면 자산을 잃을 수 있습니다.
 
 > **참고**: MeowProxy는 프록시 클라이언트 도구일 뿐이며 내장 노드를 제공하지 않습니다. 노드는 사용자가 직접 가져와야 합니다.
+
+Code signing policy: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) — Free code signing provided by SignPath.io, certificate by SignPath Foundation
