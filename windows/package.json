@@ -42,5 +42,5 @@
     "prestart": "node scripts/prepare.js",
     "start": "electron ."
   },
-  "version": "0.1.0-alpha"
+  "version": "27.0.1-alpha"
 }
