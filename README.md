@@ -122,7 +122,7 @@ cd android
 - [ ] pool-filter 一键导入（入口暂隐藏：节点为 SSTP 协议，当前 sing-box 1.13.13 内核不支持，SSTP 需 sing-box 1.15+，等内核升级后开放）
 - [x] 订阅自动更新（每 6 小时）+ Windows 开机自启
 - [x] 关于页面（官网 / 仓库 / 反馈机器人 / 许可证 / 免责声明）
-- [ ] Windows 代码签名（Android APK 已正式签名；Windows 暂未签名，计划申请 SignPath 开源免费签名）
+- [ ] Windows 代码签名（Android APK 已正式签名；Windows 暂未签名，SignPath 免费签名申请暂未通过，待项目获得更广认可后重新申请）
 - [ ] 流量统计与订阅用量 / 到期显示
 - [ ] 节点延迟测速与排序
 - [ ] 二维码扫码导入订阅
@@ -182,6 +182,6 @@ USDT（TRC20）：`TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS`
 
 ## 代码签名政策
 
-Windows 版计划通过 SignPath Foundation 开源免费签名。签名政策（角色、构建与人工批准流程）见 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)。
+Windows 版暂未签名；SignPath Foundation 免费签名申请暂未通过，待项目获得更广认可后重新申请。签名政策（角色、构建与人工批准流程）见 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)。
 
-Free code signing provided by SignPath.io, certificate by SignPath Foundation
+
