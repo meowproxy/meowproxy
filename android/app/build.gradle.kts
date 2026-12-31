@@ -26,8 +26,8 @@ android {
         applicationId = "com.even.meowproxy"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "27.0.1.1-alpha"
+        versionCode = 3
+        versionName = "27.0.1.2-alpha"
         // libbox.aar ships native libraries per ABI; splits below keep
         // each APK to one architecture (x86 32-bit is dropped entirely).
     }
@@ -102,7 +102,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
-    // sing-box Android library (libbox), pinned to sing-box v1.13.13.
+    // sing-box Android library (libbox), pinned to sing-box v1.15.0-beta.3.
     // CI builds it from the official upstream source (`make lib_android`)
     // and places it at app/libs/libbox.aar before assembling; it is not
     // vendored in the repository. Java package: io.nekohasekai.libbox.
