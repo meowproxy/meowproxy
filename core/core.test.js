@@ -250,19 +250,19 @@ test("sing-box config: clash nodes keep ws/grpc/reality/utls", () => {
   assert.equal(byTag.Osaka.up_mbps, 50);
 });
 
-test("sing-box config: sing-box 1.13 dns / route format", () => {
+test("sing-box config: dns / route format", () => {
   const { nodes } = parser.parseLinks([VLESS, TROJAN].join("\n"));
   const config = buildConfig(nodes, { mode: "rule", tun: true });
   assert.deepEqual(config.dns.servers, [
     { tag: "remote", type: "https", server: "1.1.1.1", detour: "PROXY" },
-    { tag: "local", type: "local", detour: "direct" },
+    { tag: "local", type: "local" },
   ]);
   assert.equal(config.route.default_domain_resolver, "local");
   assert.deepEqual(config.route.rules[0], { action: "sniff" });
   assert.deepEqual(config.route.rules[1], { protocol: "dns", action: "hijack-dns" });
   const tun = config.inbounds.find((i) => i.type === "tun");
   assert.ok(!("sniff" in tun));
-  // legacy special outbounds removed in 1.13 must not be emitted
+  // legacy special outbounds must not be emitted
   assert.ok(!config.outbounds.some((o) => o.type === "dns" || o.type === "block"));
 });
 
@@ -285,4 +285,47 @@ test("sing-box config: duplicate names get unique tags, selection matches", () =
   assert.equal(byId.outbounds.find((o) => o.tag === "PROXY").default, "Same (3)");
   // display names are not mutated
   assert.equal(nodes[1].name, "Same");
+});
+
+const POOL_LINE =
+  "www.shopify.com:443#US-住宅-01-线1$sstp://vpn:vpn@vpn445617380.opengw.net:1841";
+
+test("parse pool-filter SSTP line and plain sstp link", () => {
+  const n = parser.parseLink(POOL_LINE);
+  assert.equal(n.protocol, "sstp");
+  assert.equal(n.name, "US-住宅-01-线1");
+  assert.equal(n.server, "vpn445617380.opengw.net");
+  assert.equal(n.port, 1841);
+  assert.equal(n.username, "vpn");
+  assert.equal(n.password, "vpn");
+  assert.equal(n.frontHost, "www.shopify.com");
+  assert.equal(n.sni, "www.shopify.com");
+  const plain = parser.parseLink("sstp://user:pass@sstp.example.com#Office");
+  assert.equal(plain.port, 443);
+  assert.equal(plain.username, "user");
+  const sub = subscription.parseSubscription([POOL_LINE, TROJAN].join("\n"));
+  assert.equal(sub.nodes.length, 2);
+});
+
+test("sing-box config: SSTP selected becomes sstp-client endpoint only", () => {
+  const { nodes } = parser.parseLinks([POOL_LINE, TROJAN].join("\n"));
+  const config = buildConfig(nodes, { selectedId: nodes[0].id });
+  assert.equal(config.endpoints.length, 1);
+  const ep = config.endpoints[0];
+  assert.equal(ep.type, "sstp-client");
+  assert.equal(ep.server, "vpn445617380.opengw.net");
+  assert.equal(ep.server_port, 1841);
+  assert.equal(ep.username, "vpn");
+  assert.deepEqual(ep.auth_methods, ["mschapv2"]);
+  assert.equal(ep.host, "www.shopify.com");
+  assert.equal(ep.tls.server_name, "www.shopify.com");
+  assert.equal(ep.tls.insecure, true);
+  // SSTP stays out of urltest; selector carries it as the selection
+  const auto = config.outbounds.find((o) => o.tag === "AUTO");
+  assert.deepEqual(auto.outbounds, ["Singapore"]);
+  const selector = config.outbounds.find((o) => o.tag === "PROXY");
+  assert.equal(selector.default, "US-住宅-01-线1");
+  // non-SSTP selection: no endpoint emitted at all
+  const plain = buildConfig(nodes, { selectedId: nodes[1].id });
+  assert.ok(!("endpoints" in plain));
 });

@@ -1,7 +1,8 @@
 // sing-box configuration generator (integration interface only).
 // The sing-box core itself is an upstream open-source binary that the app
 // downloads / bundles separately; no core source lives in this repo.
-// Targets sing-box v1.13.x config format:
+// Targets sing-box v1.15.0-beta.3 config format (beta core: SSTP
+// support landed in 1.15; treat core behaviour as beta-grade):
 //  - DNS servers use {type, server} instead of the legacy `address` URI
 //  - route.default_domain_resolver replaces outbound DNS rule items
 //  - sniff / hijack-dns are route rule actions; the legacy `dns` and
@@ -125,6 +126,30 @@
     }
   }
 
+  // SSTP is an endpoint in sing-box 1.15 (type "sstp-client"), not an
+  // outbound. Endpoints dial eagerly at startup, so buildConfig only
+  // emits the selected SSTP endpoint; other SSTP nodes join the config
+  // when selected and the core restarts (node switch = reconnect).
+  function endpointOf(node, tag) {
+    if (node.protocol !== "sstp") throw new Error(`no endpoint for ${node.protocol}`);
+    const ep = {
+      type: "sstp-client",
+      tag: tag || node.name,
+      server: node.server,
+      server_port: node.port || 443,
+      username: node.username || "",
+      password: node.password || "",
+      auth_methods: ["mschapv2"],
+      tls: {
+        enabled: true,
+        server_name: node.sni || node.server,
+        insecure: node.insecure !== false,
+      },
+    };
+    if (node.frontHost) ep.host = node.frontHost;
+    return ep;
+  }
+
   function clean(obj) {
     if (Array.isArray(obj)) return obj.map(clean);
     if (obj && typeof obj === "object") {
@@ -158,12 +183,26 @@
       else if (tags.includes(opts.selectedName)) selected = opts.selectedName;
     }
 
+    const sstpIdx = nodes.map((n, i) => (n.protocol === "sstp" ? i : -1)).filter((i) => i >= 0);
+    const selectedIdx = tags.indexOf(selected);
+    const plainTags = tags.filter((_, i) => nodes[i].protocol !== "sstp");
+    const selectorTags = [...plainTags];
+    if (nodes[selectedIdx] && nodes[selectedIdx].protocol === "sstp") {
+      selectorTags.push(selected);
+    }
+    if (!selectorTags.length) selectorTags.push(selected);
+    const autoTags = plainTags.length ? plainTags : selectorTags;
+
     const config = {
       log: { level: "info", timestamp: true },
       dns: {
         servers: [
           { tag: "remote", type: "https", server: "1.1.1.1", detour: "PROXY" },
-          { tag: "local", type: "local", detour: "direct" },
+          // No detour on the local server: sing-box 1.15 rejects
+          // resolving an endpoint server through a local DNS detoured
+          // to the empty direct outbound ("detour to an empty direct
+          // outbound makes no sense"), which broke SSTP dialing.
+          { tag: "local", type: "local" },
         ],
         rules: [
           { domain_suffix: rules.PUSH_DIRECT_SUFFIXES, server: "local" },
@@ -179,21 +218,23 @@
       outbounds: [
         {
           type: "selector", tag: "PROXY",
-          outbounds: ["AUTO", ...tags],
+          outbounds: plainTags.length ? ["AUTO", ...selectorTags] : selectorTags,
           default: selected,
           // Notification fix #2: switching nodes must not kill existing
           // connections (Telegram long connection survives a switch).
           interrupt_exist_connections: false,
         },
         {
-          type: "urltest", tag: "AUTO", outbounds: tags,
+          type: "urltest", tag: "AUTO", outbounds: autoTags,
           url: "https://www.gstatic.com/generate_204",
           interval: "3m",
           // Notification fix #3: tolerance stops node flapping.
           tolerance: 50,
           interrupt_exist_connections: false,
         },
-        ...nodes.map((node, i) => outboundOf(node, tags[i])),
+        ...nodes
+          .map((node, i) => (node.protocol === "sstp" ? null : outboundOf(node, tags[i])))
+          .filter(Boolean),
         { type: "direct", tag: "direct" },
       ],
       route: {
@@ -212,6 +253,9 @@
       },
     };
 
+    if (sstpIdx.includes(selectedIdx)) {
+      config.endpoints = [endpointOf(nodes[selectedIdx], selected)];
+    }
     if (opts.tun) {
       config.inbounds.unshift({
         type: "tun", tag: "tun-in",
@@ -222,5 +266,5 @@
     return clean(config);
   }
 
-  return { buildConfig, outboundOf, uniqueTags };
+  return { buildConfig, outboundOf, endpointOf, uniqueTags };
 });
