@@ -70,7 +70,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 // MeowProxy UI — pink-white, rounded and cute
-const val APP_VERSION = "27.0.1.1-alpha"
+const val APP_VERSION = "27.0.1.2-alpha"
 // Public free node pool (quality not guaranteed); no private links baked in.
 const val POOL_FILTER_URL =
     "https://cheneva283-ops.github.io/pool-filter/nodes.txt"
@@ -595,8 +595,15 @@ fun MeowProxyApp(
                     shape = RoundedCornerShape(22.dp),
                     modifier = Modifier.fillMaxWidth()
                         .clickable {
+                            val changed = selected != node.name
                             selected = node.name
                             persist(nodes, node.name)
+                            // Switch while connected: reload the core
+                            // with the new selection (SSTP endpoints
+                            // only exist for the selected node).
+                            if (changed && connected) {
+                                onConnect(nodes, mode, node.name)
+                            }
                         },
                 ) {
                     Column(Modifier.padding(18.dp)) {
@@ -791,7 +798,7 @@ fun ImportDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(tr("importTitle")) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = url, onValueChange = { url = it },
                     label = { Text(tr("subUrl")) }, singleLine = true,
@@ -811,7 +818,32 @@ fun ImportDialog(
                     Spacer(Modifier.height(10.dp))
                     Text(tr("fetchingSub"), color = Muted, fontSize = 13.sp)
                 }
-                // pool-filter entry hidden until sing-box core supports SSTP (needs 1.15+).
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        busy = true
+                        error = null
+                        scope.launch {
+                            try {
+                                val fetched = withContext(Dispatchers.IO) {
+                                    SubscriptionFetcher.fetch(POOL_FILTER_URL)
+                                }
+                                onImported(fetched, POOL_FILTER_URL)
+                            } catch (e: Exception) {
+                                error = tr(
+                                    "importFail",
+                                    "error" to localizeError(lang, e),
+                                )
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                ) { Text(tr("poolBtn")) }
+                Spacer(Modifier.height(6.dp))
+                Text(tr("poolNote"), color = Muted, fontSize = 12.sp)
             }
         },
         confirmButton = {

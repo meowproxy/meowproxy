@@ -11,21 +11,27 @@ import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import io.nekohasekai.libbox.AutoRedirectHandlerRef
+import io.nekohasekai.libbox.AutoRedirectSession
+import io.nekohasekai.libbox.BridgeOptions
+import io.nekohasekai.libbox.BridgeSession
 import io.nekohasekai.libbox.CommandServer
 import io.nekohasekai.libbox.CommandServerHandler
 import io.nekohasekai.libbox.ConnectionOwner
-import io.nekohasekai.libbox.InterfaceUpdateListener
-import io.nekohasekai.libbox.Libbox
+import io.nekohasekai.libbox.InterfaceUpdateListenerRef
 import io.nekohasekai.libbox.LocalDNSTransport
-import io.nekohasekai.libbox.NetworkInterfaceIterator
+import io.nekohasekai.libbox.NeighborUpdateListenerRef
 import io.nekohasekai.libbox.OverrideOptions
 import io.nekohasekai.libbox.PlatformInterface
-import io.nekohasekai.libbox.RoutePrefixIterator
+import io.nekohasekai.libbox.PlatformUser
+import io.nekohasekai.libbox.RoutePrefix
 import io.nekohasekai.libbox.SetupOptions
-import io.nekohasekai.libbox.StringIterator
+import io.nekohasekai.libbox.ShellSession
 import io.nekohasekai.libbox.SystemProxyStatus
 import io.nekohasekai.libbox.TunOptions
 import io.nekohasekai.libbox.WIFIState
+import io.nekohasekai.libbox.newCommandServer
+import io.nekohasekai.libbox.setup as libboxSetup
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,7 +42,7 @@ import io.nekohasekai.libbox.Notification as LibboxNotification
 
 /**
  * MeowProxy VPN service: hosts the sing-box core through libbox
- * (io.nekohasekai.libbox, pinned to sing-box v1.13.13, built in CI as
+ * (io.nekohasekai.libbox, pinned to sing-box v1.15.0-beta.3, built in CI as
  * app/libs/libbox.aar).
  *
  * The service itself is the libbox PlatformInterface (TUN creation,
@@ -107,12 +113,12 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             try {
                 ensureLibboxSetup()
                 val server = commandServer ?: run {
-                    val created = Libbox.newCommandServer(this, this)
+                    val created = checkNotNull(newCommandServer(this, this))
                     created.start()
                     commandServer = created
                     created
                 }
-                server.startOrReloadService(config, OverrideOptions())
+                server.startOrReloadService(config, OverrideOptions(false, emptyList(), emptyList()))
                 lastConfig = config
                 setState(VpnState(VpnStatus.Connected, ""))
             } catch (e: Exception) {
@@ -154,7 +160,7 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         if (server != null) {
             runCatching { server.closeService() }
                 .onFailure { Log.w(TAG, "closeService failed", it) }
-            runCatching { server.close() }
+            runCatching { server.goClose() }
                 .onFailure { Log.w(TAG, "command server close failed", it) }
         }
         // The fd handed to libbox was a dup() of this descriptor, so the
@@ -170,15 +176,25 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             val baseDir = filesDir
             val workingDir = File(filesDir, "working").apply { mkdirs() }
             val tempDir = File(cacheDir, "temp").apply { mkdirs() }
-            val options = SetupOptions().apply {
-                basePath = baseDir.absolutePath
-                workingPath = workingDir.absolutePath
-                tempPath = tempDir.absolutePath
-                fixAndroidStack = true
-                logMaxLines = 3000
-                debug = false
-            }
-            Libbox.setup(options)
+            val options = SetupOptions(
+                basePath = baseDir.absolutePath,
+                workingPath = workingDir.absolutePath,
+                tempPath = tempDir.absolutePath,
+                fixAndroidStack = true,
+                commandServerListenPort = 0,
+                commandServerSecret = "",
+                logMaxLines = 3000,
+                debug = false,
+                crashReportSource = "MeowProxy",
+                appVersion = "27.0.1.2-alpha",
+                appMarketingVersion = "27.0.1.2-alpha",
+                oomKillerEnabled = false,
+                oomKillerDisabled = false,
+                oomMemoryLimit = 0L,
+                powerReportEnabled = false,
+                platformMetadata = "",
+            )
+            libboxSetup(options)
             libboxReady = true
         }
     }
@@ -195,19 +211,23 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
     }
 
     override fun getSystemProxyStatus(): SystemProxyStatus =
-        SystemProxyStatus().apply {
-            available = false
-            enabled = false
-        }
+        SystemProxyStatus(available = false, enabled = false)
 
     override fun setSystemProxyEnabled(enabled: Boolean) {
         // Android has no system-wide proxy toggle for VPN apps; the TUN
         // itself is the system proxy. Nothing to do.
     }
 
+    override fun triggerNativeCrash() {
+        // Debug-only hook in the core; never crash on request.
+        Log.w(TAG, "triggerNativeCrash ignored")
+    }
+
     override fun writeDebugMessage(message: String) {
         Log.d(TAG, message)
     }
+
+    override fun connectSSHAgent(): Int = -1
 
     // ---------------------------------------------------- PlatformInterface
 
@@ -224,19 +244,19 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         val builder = Builder()
             .setSession("MeowProxy")
             .setBlocking(false)
-        val mtu = options.getMTU()
+        val mtu = options.mtu
         builder.setMtu(if (mtu > 0) mtu else 9000)
 
-        val inet4Count = addAddresses(builder, options.getInet4Address())
-        val inet6Count = addAddresses(builder, options.getInet6Address())
+        val inet4Count = addAddresses(builder, options.inet4Address)
+        val inet6Count = addAddresses(builder, options.inet6Address)
         if (inet4Count + inet6Count == 0) {
             builder.addAddress("172.19.0.1", 30)
         }
 
-        if (options.getAutoRoute()) {
+        if (options.autoRoute) {
             var routeCount = 0
-            routeCount += addRoutes(builder, options.getInet4RouteRange())
-            routeCount += addRoutes(builder, options.getInet6RouteRange())
+            routeCount += addRoutes(builder, options.inet4RouteRange)
+            routeCount += addRoutes(builder, options.inet6RouteRange)
             if (routeCount == 0) {
                 builder.addRoute("0.0.0.0", 0)
                 // Only claim the IPv6 default route when the core gave
@@ -248,16 +268,16 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             }
         }
 
-        val dnsServer = options.getDNSServerAddress()?.value
-        if (!dnsServer.isNullOrBlank()) {
+        for (dnsServer in options.dnsServerAddress) {
+            if (dnsServer.isBlank()) continue
             runCatching { builder.addDnsServer(dnsServer) }
                 .onFailure { Log.w(TAG, "addDnsServer failed", it) }
         }
 
-        applyPackageList(options.getIncludePackage()) { pkg ->
+        applyPackageList(options.includePackage) { pkg ->
             builder.addAllowedApplication(pkg)
         }
-        applyPackageList(options.getExcludePackage()) { pkg ->
+        applyPackageList(options.excludePackage) { pkg ->
             builder.addDisallowedApplication(pkg)
         }
         // Deliberately no addDisallowedApplication(packageName): see the
@@ -275,39 +295,29 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
 
     private fun addAddresses(
         builder: Builder,
-        iterator: RoutePrefixIterator?,
+        prefixes: List<RoutePrefix>,
     ): Int {
-        if (iterator == null) return 0
-        var count = 0
-        while (iterator.hasNext()) {
-            val prefix = iterator.next()
-            builder.addAddress(prefix.address(), prefix.prefix())
-            count++
+        for (prefix in prefixes) {
+            builder.addAddress(prefix.address, prefix.prefix)
         }
-        return count
+        return prefixes.size
     }
 
     private fun addRoutes(
         builder: Builder,
-        iterator: RoutePrefixIterator?,
+        prefixes: List<RoutePrefix>,
     ): Int {
-        if (iterator == null) return 0
-        var count = 0
-        while (iterator.hasNext()) {
-            val prefix = iterator.next()
-            builder.addRoute(prefix.address(), prefix.prefix())
-            count++
+        for (prefix in prefixes) {
+            builder.addRoute(prefix.address, prefix.prefix)
         }
-        return count
+        return prefixes.size
     }
 
     private fun applyPackageList(
-        iterator: StringIterator?,
+        packages: List<String>,
         apply: (String) -> Unit,
     ) {
-        if (iterator == null) return
-        while (iterator.hasNext()) {
-            val pkg = iterator.next()
+        for (pkg in packages) {
             if (pkg.isBlank()) continue
             try {
                 apply(pkg)
@@ -316,8 +326,6 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             }
         }
     }
-
-    override fun useProcFS(): Boolean = false
 
     override fun findConnectionOwner(
         ipProtocol: Int,
@@ -329,39 +337,34 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         // Per-process routing rules are not used; an empty owner makes
         // process-based matching simply not match instead of failing
         // the connection.
-        return ConnectionOwner()
+        return ConnectionOwner(
+            userId = -1,
+            userName = "",
+            processPath = "",
+            processPaths = emptyList(),
+            androidPackageNames = emptyList(),
+        )
     }
 
-    override fun startDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {
+    override fun startDefaultInterfaceMonitor(listener: InterfaceUpdateListenerRef?) {
         // Socket binding is handled by protect() (see
         // usePlatformAutoDetectInterfaceControl), so the core does not
         // need default-interface updates from us.
     }
 
-    override fun closeDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {
+    override fun closeDefaultInterfaceMonitor(listener: InterfaceUpdateListenerRef?) {
         // Nothing registered in startDefaultInterfaceMonitor.
     }
 
-    override fun getInterfaces(): NetworkInterfaceIterator =
-        object : NetworkInterfaceIterator {
-            override fun hasNext(): Boolean = false
-            override fun next(): LibboxNetworkInterface =
-                throw NoSuchElementException("no interfaces")
-        }
+    override fun getInterfaces(): List<LibboxNetworkInterface> = emptyList()
 
     override fun underNetworkExtension(): Boolean = false
 
+    override fun underAppStore(): Boolean = false
+
     override fun includeAllNetworks(): Boolean = false
 
-    override fun readWIFIState(): WIFIState? = null
-
-    override fun systemCertificates(): StringIterator =
-        object : StringIterator {
-            override fun len(): Int = 0
-            override fun hasNext(): Boolean = false
-            override fun next(): String =
-                throw NoSuchElementException("no certificates")
-        }
+    override fun readWIFIState(): WIFIState = WIFIState("", "")
 
     override fun clearDNSCache() {
         // Android exposes no API to clear the system DNS cache.
@@ -371,6 +374,68 @@ class MeowVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         // Core-originated notifications are not surfaced; the quiet
         // foreground notification is the only one we show.
         Log.d(TAG, "core notification suppressed")
+    }
+
+    override fun cancelNotification(identifier: String, typeID: Int) {
+        // Nothing was ever shown for core notifications.
+    }
+
+    override fun startNeighborMonitor(listener: NeighborUpdateListenerRef?) {
+        // Neighbor table monitoring is not used.
+    }
+
+    override fun closeNeighborMonitor(listener: NeighborUpdateListenerRef?) {
+        listener?.close()
+    }
+
+    override fun registerMyInterface(name: String) {
+        // Nothing to register on Android.
+    }
+
+    override fun usePlatformShell(): Boolean = false
+
+    override fun checkPlatformShell() {
+        error("platform shell not supported")
+    }
+
+    override fun openShellSession(
+        user: PlatformUser,
+        command: String,
+        environ: List<String>,
+        term: String,
+        rows: Int,
+        cols: Int,
+    ): ShellSession {
+        error("platform shell not supported")
+    }
+
+    override fun lookupUser(username: String): PlatformUser {
+        error("lookupUser not supported")
+    }
+
+    override fun lookupSFTPServer(): String {
+        error("SFTP not supported")
+    }
+
+    override fun readSystemSSHHostKey(): String {
+        error("SSH host key not supported")
+    }
+
+    override fun tailscaleHostname(): String = "MeowProxy"
+
+    override fun usePlatformBridge(): Boolean = false
+
+    override fun createBridge(options: BridgeOptions): BridgeSession {
+        error("platform bridge not supported")
+    }
+
+    override fun usePlatformAutoRedirect(): Boolean = false
+
+    override fun createAutoRedirect(
+        options: ByteArray,
+        handler: AutoRedirectHandlerRef?,
+    ): AutoRedirectSession {
+        error("auto redirect not supported")
     }
 
     // ------------------------------------------------------------ foreground

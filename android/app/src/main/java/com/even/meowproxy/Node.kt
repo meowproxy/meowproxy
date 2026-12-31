@@ -40,6 +40,8 @@ data class Node(
     val udpRelayMode: String = "",
     val plugin: String = "",
     val pluginOpts: String = "",
+    val username: String = "",
+    val frontHost: String = "",
     val raw: String = "",
     var latencyMs: Long? = null,
 ) {
@@ -49,7 +51,8 @@ data class Node(
 
 /**
  * Original share-link / subscription parser.
- * Supports vmess / vless / trojan / ss / hysteria2 / tuic links,
+ * Supports vmess / vless / trojan / ss / hysteria2 / tuic / sstp links
+ * (including pool-filter front:port#name$sstp://... lines),
  * whole-body base64 subscriptions, plain link lists and a Clash YAML
  * `proxies:` subset. No third-party YAML dependency.
  */
@@ -57,7 +60,7 @@ object NodeParser {
 
     private val linkPrefixes = listOf(
         "vmess://", "vless://", "trojan://", "ss://",
-        "hysteria2://", "hy2://", "tuic://",
+        "hysteria2://", "hy2://", "tuic://", "sstp://",
     )
 
     fun parseLinks(text: String): List<Node> =
@@ -95,6 +98,8 @@ object NodeParser {
         val trimmed = link.trim()
         val lower = trimmed.lowercase()
         return when {
+            trimmed.contains("\$sstp://") -> parsePoolLine(trimmed)
+            lower.startsWith("sstp://") -> parseSstp(trimmed, "", "")
             lower.startsWith("vmess://") -> parseVmess(trimmed)
             lower.startsWith("ss://") -> parseShadowsocks(trimmed)
             lower.startsWith("vless://") -> parseUrlStyle(trimmed, "vless")
@@ -105,6 +110,43 @@ object NodeParser {
             lower.startsWith("tuic://") -> parseUrlStyle(trimmed, "tuic")
             else -> throw IllegalArgumentException("unsupported link")
         }
+    }
+
+    // pool-filter nodes.txt line: frontHost:443#<name>$sstp://user:pass@host:port
+    private fun parsePoolLine(line: String): Node {
+        val dollar = line.indexOf("\$sstp://")
+        require(dollar >= 0) { "not a pool-filter SSTP line" }
+        val head = line.substring(0, dollar)
+        val hash = head.indexOf('#')
+        val front = (if (hash >= 0) head.substring(0, hash) else head)
+            .replace(Regex(":\\d+$"), "")
+        val name = if (hash >= 0) head.substring(hash + 1) else ""
+        return parseSstp(line.substring(dollar + 1), front, name)
+    }
+
+    private fun parseSstp(link: String, frontHost: String, nameOverride: String): Node {
+        val uri = URI(link)
+        val server = uri.host ?: throw IllegalArgumentException("missing host in sstp link")
+        val port = if (uri.port > 0) uri.port else 443
+        val userInfo = uri.rawUserInfo ?: ""
+        val colon = userInfo.indexOf(':')
+        val username = safeDecode(if (colon >= 0) userInfo.substring(0, colon) else userInfo)
+        val password = safeDecode(if (colon >= 0) userInfo.substring(colon + 1) else "")
+        val name = nameOverride.ifBlank {
+            safeDecode(uri.rawFragment ?: "").ifBlank { "sstp $server:$port" }
+        }
+        return Node(
+            name = name,
+            protocol = "sstp",
+            server = server,
+            port = port,
+            password = password,
+            username = username,
+            frontHost = frontHost,
+            sni = frontHost.ifBlank { server },
+            insecure = true,
+            raw = link,
+        )
     }
 
     // ---------------------------------------------------------------- vmess
@@ -630,11 +672,6 @@ object SubscriptionFetcher {
     fun fetch(url: String): List<Node> {
         val body = fetchText(url)
         val nodes = NodeParser.parseSubscription(body)
-        if (nodes.isEmpty() && body.contains("sstp://", ignoreCase = true)) {
-            // pool-filter SSTP nodes: current sing-box core cannot
-            // connect to SSTP yet; report clearly instead of importing.
-            throw IOException("MPERR:poolSstp")
-        }
         if (nodes.isEmpty()) {
             throw IOException("MPERR:subNoNodes")
         }
@@ -648,7 +685,7 @@ object SubscriptionFetcher {
                 connectTimeout = 15_000
                 readTimeout = 15_000
                 instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "MeowProxy/27.0.1.1-alpha")
+                setRequestProperty("User-Agent", "MeowProxy/27.0.1.2-alpha")
                 setRequestProperty("Accept", "*/*")
             }
             try {
@@ -774,6 +811,8 @@ object NodeStore {
         put("udpRelayMode", node.udpRelayMode)
         put("plugin", node.plugin)
         put("pluginOpts", node.pluginOpts)
+        put("username", node.username)
+        put("frontHost", node.frontHost)
         put("raw", node.raw)
     }
 
@@ -812,6 +851,8 @@ object NodeStore {
             udpRelayMode = json.optString("udpRelayMode"),
             plugin = json.optString("plugin"),
             pluginOpts = json.optString("pluginOpts"),
+            username = json.optString("username"),
+            frontHost = json.optString("frontHost"),
             raw = json.optString("raw"),
         )
     }

@@ -104,7 +104,7 @@ object I18n {
             "subRedirectNoLocation" to "订阅跳转缺少 Location（HTTP {code}）",
             "subFetchHttp" to "订阅拉取失败：HTTP {code}",
             "subTooManyRedirects" to "订阅跳转次数过多",
-            "poolSstp" to "pool-filter 节点为 SSTP 协议，当前 sing-box 内核暂不支持连接，无法导入使用。",
+            "poolSstp" to "pool-filter 节点为 SSTP 协议，现已可一键导入连接（公开免费池，质量与可用性不保证，住宅只是估计，请勿用于敏感用途）。",
         ),
         "en" to mapOf(
             "brandSub" to "Notifications on time",
@@ -202,7 +202,7 @@ object I18n {
             "subRedirectNoLocation" to "Subscription redirect missing Location (HTTP {code})",
             "subFetchHttp" to "Subscription fetch failed: HTTP {code}",
             "subTooManyRedirects" to "Too many subscription redirects",
-            "poolSstp" to "pool-filter nodes use SSTP, which the current sing-box core cannot connect to yet, so they cannot be imported for use.",
+            "poolSstp" to "pool-filter nodes use SSTP and can now be imported and connected in one tap (public free pool; quality and availability are not guaranteed, residential labels are estimates; do not use for sensitive purposes).",
         ),
         "ja" to mapOf(
             "brandSub" to "通知を時間通りに",
@@ -300,7 +300,7 @@ object I18n {
             "subRedirectNoLocation" to "購読リダイレクトに Location がありません（HTTP {code}）",
             "subFetchHttp" to "購読取得失敗：HTTP {code}",
             "subTooManyRedirects" to "購読リダイレクトが多すぎます",
-            "poolSstp" to "pool-filter のノードは SSTP 形式で、現在の sing-box コアでは接続できないため取り込めません。",
+            "poolSstp" to "pool-filter のノードは SSTP 形式で、ワンタップで取り込んで接続できるようになりました（公開無料プール、品質と可用性は保証されず、住宅表示は推定です。機密用途には使わないでください）。",
         ),
         "ko" to mapOf(
             "brandSub" to "알림을 제시간에",
@@ -398,7 +398,7 @@ object I18n {
             "subRedirectNoLocation" to "구독 리디렉션에 Location이 없습니다(HTTP {code})",
             "subFetchHttp" to "구독 불러오기 실패: HTTP {code}",
             "subTooManyRedirects" to "구독 리디렉션이 너무 많습니다",
-            "poolSstp" to "pool-filter 노드는 SSTP 프로토콜이라 현재 sing-box 코어로는 연결할 수 없어 가져올 수 없습니다.",
+            "poolSstp" to "pool-filter 노드는 SSTP 프로토콜이며 이제 한 번에 가져와 연결할 수 있습니다(공개 무료 풀, 품질과 가용성은 보장되지 않으며 주거용 표시는 추정치입니다. 민감한 용도로 쓰지 마세요).",
         ),
         "ru" to mapOf(
             "brandSub" to "Уведомления вовремя",
@@ -496,7 +496,7 @@ object I18n {
             "subRedirectNoLocation" to "В редиректе подписки нет Location (HTTP {code})",
             "subFetchHttp" to "Ошибка загрузки подписки: HTTP {code}",
             "subTooManyRedirects" to "Слишком много редиректов подписки",
-            "poolSstp" to "Узлы pool-filter используют SSTP, который текущее ядро sing-box пока не поддерживает, поэтому импортировать их для использования нельзя.",
+            "poolSstp" to "Узлы pool-filter используют SSTP, и теперь их можно импортировать и подключать в один клик (публичный бесплатный пул; качество и доступность не гарантируются, пометки «домашний» — лишь оценка; не используйте для чувствительных целей).",
         ),
     )
 

@@ -6,10 +6,12 @@ import org.json.JSONObject
 /**
  * sing-box configuration generator, aligned with the Windows core module
  * (core/singbox-config.js + core/rules.js) and updated to the sing-box
- * 1.13 config format:
+ * 1.15.0-beta.3 config format (beta core; SSTP is an sstp-client
+ * endpoint, emitted only for the selected node since endpoints dial
+ * eagerly):
  *
  * - DNS servers use the typed format ({type:https,server,detour} /
- *   {type:local,detour}); the legacy `address` field and the `dns`
+ *   {type:local}); the legacy `address` field and the `dns`
  *   outbound are gone, DNS hijacking is a route rule action.
  * - Route rules start with sniff, then hijack-dns, then private-CIDR
  *   and push-channel (FCM/APNs) direct rules so notifications are never
@@ -58,25 +60,33 @@ object SingBoxConfig {
         val selectedTag = tags[selectedIndex]
         val directMode = mode == "direct"
 
+        val plainTags = tags.filterIndexed { i, _ -> valid[i].protocol != "sstp" }
+        val selectorTags = plainTags.toMutableList()
+        if (valid[selectedIndex].protocol == "sstp") selectorTags.add(selectedTag)
+        if (selectorTags.isEmpty()) selectorTags.add(selectedTag)
+        val autoTags = plainTags.ifEmpty { selectorTags }
+
         val outbounds = JSONArray()
         outbounds.put(JSONObject().apply {
             put("type", "selector")
             put("tag", "PROXY")
-            put("outbounds", JSONArray(listOf("AUTO") + tags))
+            put("outbounds", JSONArray(
+                if (plainTags.isNotEmpty()) listOf("AUTO") + selectorTags
+                else selectorTags))
             put("default", selectedTag)
             put("interrupt_exist_connections", false)
         })
         outbounds.put(JSONObject().apply {
             put("type", "urltest")
             put("tag", "AUTO")
-            put("outbounds", JSONArray(tags))
+            put("outbounds", JSONArray(autoTags))
             put("url", "https://www.gstatic.com/generate_204")
             put("interval", "3m")
             put("tolerance", 50)
             put("interrupt_exist_connections", false)
         })
         valid.forEachIndexed { index, node ->
-            outbounds.put(outboundOf(node, tags[index]))
+            if (node.protocol != "sstp") outbounds.put(outboundOf(node, tags[index]))
         }
         outbounds.put(JSONObject().apply {
             put("type", "direct")
@@ -128,10 +138,13 @@ object SingBoxConfig {
                         put("server", "1.1.1.1")
                         put("detour", "PROXY")
                     })
+                    // No detour on the local server: sing-box 1.15
+                    // rejects resolving an endpoint server through a
+                    // local DNS detoured to the empty direct outbound,
+                    // which broke SSTP dialing.
                     put(JSONObject().apply {
                         put("type", "local")
                         put("tag", "local")
-                        put("detour", "direct")
                     })
                 })
                 put("rules", dnsRules)
@@ -147,6 +160,10 @@ object SingBoxConfig {
                 put("stack", "mixed")
             }))
             put("outbounds", outbounds)
+            if (valid[selectedIndex].protocol == "sstp") {
+                put("endpoints", JSONArray().put(
+                    endpointOf(valid[selectedIndex], selectedTag)))
+            }
             put("route", JSONObject().apply {
                 put("rules", routeRules)
                 put("final", if (directMode) "direct" else "PROXY")
@@ -155,6 +172,22 @@ object SingBoxConfig {
             })
         }
         return config.toString(2)
+    }
+
+    private fun endpointOf(node: Node, tag: String): JSONObject = JSONObject().apply {
+        put("type", "sstp-client")
+        put("tag", tag)
+        put("server", node.server)
+        put("server_port", if (node.port > 0) node.port else 443)
+        put("username", node.username)
+        put("password", node.password)
+        put("auth_methods", JSONArray(listOf("mschapv2")))
+        if (node.frontHost.isNotEmpty()) put("host", node.frontHost)
+        put("tls", JSONObject().apply {
+            put("enabled", true)
+            put("server_name", node.sni.ifBlank { node.server })
+            put("insecure", true)
+        })
     }
 
     private fun outboundOf(node: Node, tag: String): JSONObject = JSONObject().apply {
