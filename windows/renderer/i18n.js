@@ -71,7 +71,7 @@ window.MeowI18n = {
     "demoTokyo": "东京 · 01",
     "demoSingapore": "新加坡 · 02",
     "demoLA": "洛杉矶 · 03",
-    "poolSstp": "pool-filter 节点为 SSTP 协议，当前 sing-box 内核暂不支持连接，无法导入使用。"
+    "poolSstp": "pool-filter 节点为 SSTP 协议，现已可一键导入连接（公开免费池，质量与可用性不保证，住宅只是估计，请勿用于敏感用途）。"
   },
   "en": {
     "brandSub": "Notifications on time",
@@ -141,7 +141,7 @@ window.MeowI18n = {
     "demoTokyo": "Tokyo · 01",
     "demoSingapore": "Singapore · 02",
     "demoLA": "Los Angeles · 03",
-    "poolSstp": "pool-filter nodes use SSTP, which the current sing-box core cannot connect to yet, so they cannot be imported for use."
+    "poolSstp": "pool-filter nodes use SSTP and can now be imported and connected in one tap (public free pool; quality and availability are not guaranteed, residential labels are estimates; do not use for sensitive purposes)."
   },
   "ja": {
     "brandSub": "通知を時間通りに",
@@ -211,7 +211,7 @@ window.MeowI18n = {
     "demoTokyo": "東京 · 01",
     "demoSingapore": "シンガポール · 02",
     "demoLA": "ロサンゼルス · 03",
-    "poolSstp": "pool-filter のノードは SSTP 形式で、現在の sing-box コアでは接続できないため取り込めません。"
+    "poolSstp": "pool-filter のノードは SSTP 形式で、ワンタップで取り込んで接続できるようになりました（公開無料プール、品質と可用性は保証されず、住宅表示は推定です。機密用途には使わないでください）。"
   },
   "ko": {
     "brandSub": "알림을 제시간에",
@@ -281,7 +281,7 @@ window.MeowI18n = {
     "demoTokyo": "도쿄 · 01",
     "demoSingapore": "싱가포르 · 02",
     "demoLA": "로스앤젤레스 · 03",
-    "poolSstp": "pool-filter 노드는 SSTP 프로토콜이라 현재 sing-box 코어로는 연결할 수 없어 가져올 수 없습니다."
+    "poolSstp": "pool-filter 노드는 SSTP 프로토콜이며 이제 한 번에 가져와 연결할 수 있습니다(공개 무료 풀, 품질과 가용성은 보장되지 않으며 주거용 표시는 추정치입니다. 민감한 용도로 쓰지 마세요)."
   },
   "ru": {
     "brandSub": "Уведомления вовремя",
@@ -351,7 +351,7 @@ window.MeowI18n = {
     "demoTokyo": "Токио · 01",
     "demoSingapore": "Сингапур · 02",
     "demoLA": "Лос-Анджелес · 03",
-    "poolSstp": "Узлы pool-filter используют SSTP, который текущее ядро sing-box пока не поддерживает, поэтому импортировать их для использования нельзя."
+    "poolSstp": "Узлы pool-filter используют SSTP, и теперь их можно импортировать и подключать в один клик (публичный бесплатный пул; качество и доступность не гарантируются, пометки «домашний» — лишь оценка; не используйте для чувствительных целей)."
   }
 }
 };

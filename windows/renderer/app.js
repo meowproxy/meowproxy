@@ -2,7 +2,7 @@
 // and as a plain browser UI prototype (falls back to local parsing).
 "use strict";
 
-const APP_VERSION = "27.0.1.1-alpha";
+const APP_VERSION = "27.0.1.2-alpha";
 // pool-filter one-click import: public free node pool published by the
 // pool-filter project. No private subscription links are baked in.
 const POOL_FILTER_URL = "https://cheneva283-ops.github.io/pool-filter/nodes.txt";
@@ -112,10 +112,26 @@ function render() {
     card.querySelector(".node-name").textContent = node.name;
     card.querySelector(".node-server").textContent = `${node.server}:${node.port}`;
     card.querySelector(".node-check").textContent = t("selected");
-    card.addEventListener("click", () => {
+    card.addEventListener("click", async () => {
+      const changed = state.selectedId !== node.id;
       state.selectedId = node.id;
       persistNodes();
       render();
+      // Node switch while connected: restart the core with the new
+      // selection (SSTP endpoints only exist for the selected node,
+      // so switching to/from SSTP needs a core restart).
+      if (changed && state.connected && bridge) {
+        await bridge.stopCore();
+        const res = await bridge.startCore({
+          nodes: state.nodes, mode: state.mode,
+          selectedName: node.name, selectedId: node.id, tun: false,
+        });
+        state.connected = Boolean(res && res.ok);
+        if (!state.connected) {
+          alert(t("connectFail", { error: cleanError((res && res.error) || "") }));
+        }
+        render();
+      }
     });
     grid.appendChild(card);
   }
@@ -229,7 +245,8 @@ $("importConfirm").addEventListener("click", async () => {
   }
 });
 
-// pool-filter entry hidden in UI until sing-box core supports SSTP (needs 1.15+); handler kept for later.
+// pool-filter one-click import (sing-box 1.15+ connects the pool's
+// SSTP nodes as sstp-client endpoints).
 if ($("poolBtn")) $("poolBtn").addEventListener("click", async () => {
   const msg = $("importMsg");
   msg.textContent = t("importing");
