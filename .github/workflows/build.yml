@@ -210,7 +210,7 @@ jobs:
           export PATH="$PATH:$(go env GOPATH)/bin"
           make lib_android
           mkdir -p "$GITHUB_WORKSPACE/android/app/libs"
-          cp libbox.aar "$GITHUB_WORKSPACE/android/app/libs/libbox.aar"
+          cp "$(find . -name libbox.aar -print -quit)" "$GITHUB_WORKSPACE/android/app/libs/libbox.aar"
           ls -lh "$GITHUB_WORKSPACE/android/app/libs/libbox.aar"
 
       - name: Dump libbox API (for debugging signature drift)
