@@ -10,19 +10,19 @@ Windows + Android proxy client · Pink-white cute UI · Card-based node list
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
-Current version: **27.0.1.1-alpha** (alpha)
+Current version: **27.0.1.2-alpha** (alpha)
 
 </div>
 
 > [!WARNING]
-> **27.0.1.1-alpha is an alpha test build** — it may have bugs, crashes or incomplete features. Use with care at your own risk.
-> Official site is live: https://meowproxy.github.io ; downloads: [Release 27.0.1.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha).
+> **27.0.1.2-alpha is an alpha test build** — it may have bugs, crashes or incomplete features. Use with care at your own risk.
+> Official site is live: https://meowproxy.github.io ; downloads: [Release 27.0.1.2-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.2-alpha).
 > Windows subscription import and connectivity are verified (generate_204 = 204); Android import and VPN authorization prompt are verified. See unfinished work below.
 
 ## Download
 
 - Official site: https://meowproxy.github.io
-- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha (Windows installer / portable unsigned, SmartScreen may warn; Android APKs are release-signed, upgrades install over the old version)
+- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.2-alpha (Windows installer / portable unsigned, SmartScreen may warn; Android APKs are release-signed, upgrades install over the old version)
 
 ## Background
 
@@ -38,14 +38,14 @@ notifications on time.**
 
 - **Subscription import**: URL fetch, pasted links, base64 subscription
   bodies auto-detected
-- **Six protocols parsed**: vmess / vless (incl. Reality) / trojan /
+- **Seven protocols parsed**: vmess / vless (incl. Reality) / trojan /
   ss (SIP002 + legacy) / hysteria2 / tuic
 - **Card-based node list**: selection state and latency at a glance
 - **Three modes**: rule / global / direct, one tap to switch
-- **pool-filter one-tap import (planned, entry hidden for now)**: the pool nodes use SSTP, which the current sing-box 1.13.13 core does not support (SSTP needs sing-box 1.15+); it will open after a core upgrade
+- **pool-filter one-tap import**: one tap in the import dialog imports the public free pool's SSTP nodes and connects directly (sing-box 1.15.0-beta.3 core)
 
 > [!WARNING]
-> **Notice: the pool-filter one-tap import entry is not open in this version (hidden in the UI).** The pool nodes use SSTP, which the current sing-box 1.13.13 core does not support (SSTP needs sing-box 1.15+); this project does not support SSTP connections yet. The entry will open after a core upgrade — please do not assume it works now.
+> **Note: pool-filter one-tap import is now open.** The pool is a public free pool run by volunteers; quality and availability are not guaranteed and residential labels are estimates — do not use it for sensitive purposes. This build ships the sing-box 1.15.0-beta.3 core (beta core; compatibility issues are possible).
 
 ## Notification handling
 
@@ -70,7 +70,7 @@ The core design lives in `core/rules.js`:
 ```
 proxy-client/
 ├── core/                 # Shared core logic (JS, UMD; testable in Node, runs in Electron)
-│   ├── parser.js         # Six-protocol link parsing
+│   ├── parser.js         # Seven-protocol link parsing
 │   ├── subscription.js   # Subscription import: URL / paste / base64
 │   ├── rules.js          # Routing rules + notification handling
 │   ├── singbox-config.js # sing-box config generation (integration interface)
@@ -97,7 +97,7 @@ Android `com.even.meowproxy`.
 
 ## Build & test
 
-Core logic tests (10 cases: six-protocol parsing, subscriptions, config
+Core logic tests (17 cases: seven-protocol parsing, subscriptions, config
 assertions):
 
 ```bash
@@ -128,13 +128,13 @@ cd android
 - [x] Windows system proxy, tray, CI builds and connectivity test
 - [x] Android subscription import, pink-white UI, VPN authorization flow
 - [x] Clash YAML subscription parsing
-- [x] Official site live, 27.0.1.1-alpha Release published
+- [x] Official site live, 27.0.1.2-alpha Release published
 - [x] In-app multilingual UI (中文 / English / 日本語 / 한국어 / Русский)
 - [x] Smaller packages (Android per-ABI APKs; Windows maximum compression + trimmed Electron locales)
-- [ ] pool-filter one-tap import (entry hidden: nodes are SSTP, unsupported by the current sing-box 1.13.13 core; SSTP needs sing-box 1.15+, will open after a core upgrade)
+- [x] pool-filter one-tap import (sing-box 1.15.0-beta.3 core; SSTP nodes import and connect directly)
 - [x] Subscription auto-update (every 6 hours) + Windows launch at login
 - [x] About page (site / repository / feedback bot / license / disclaimer)
-- [ ] Windows code signing (Android APKs are release-signed; Windows not signed yet, SignPath free open-source signing planned)
+- [ ] Windows code signing (Android APKs are release-signed; Windows not signed yet, SignPath free signing application not approved yet; will reapply after broader recognition)
 - [ ] Traffic statistics and subscription usage / expiry display
 - [ ] Node latency testing and sorting
 - [ ] QR-code subscription import
@@ -176,8 +176,8 @@ Please make sure to choose the TRC20 network; sending on the wrong network may l
 
 ## Code signing policy
 
-Windows builds are planned to be signed through the SignPath Foundation free
+Windows builds are not signed yet. The SignPath Foundation free-signing application was not approved yet; we will reapply after broader recognition. Original plan: SignPath Foundation free
 open-source program. See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for
 the signing roles, build process, and manual approval flow.
 
-Free code signing provided by SignPath.io, certificate by SignPath Foundation
+

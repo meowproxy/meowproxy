@@ -10,19 +10,19 @@ Windows + Android プロキシクライアント · ピンク×ホワイトの�
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
-現在のバージョン：**27.0.1.1-alpha**（アルファ版）
+現在のバージョン：**27.0.1.2-alpha**（アルファ版）
 
 </div>
 
 > [!WARNING]
-> **27.0.1.1-alpha はアルファ版**です。バグ・クラッシュ・未完成機能の可能性があります。自己責任で慎重にご利用ください。
-> 公式サイト公開中：https://meowproxy.github.io ；ダウンロード：[Release 27.0.1.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha)。
+> **27.0.1.2-alpha はアルファ版**です。バグ・クラッシュ・未完成機能の可能性があります。自己責任で慎重にご利用ください。
+> 公式サイト公開中：https://meowproxy.github.io ；ダウンロード：[Release 27.0.1.2-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.2-alpha)。
 > Windows は購読取込と接続を確認済み（generate_204 = 204）、Android は取込と VPN 許可画面を確認済みです。
 
 ## ダウンロード
 
 - 公式サイト：https://meowproxy.github.io
-- Release：https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha （Windows インストーラー / ポータブルは未署名のため SmartScreen 警告の場合あり。Android APK は正式署名済みで、上書きアップグレード可能）
+- Release：https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.2-alpha （Windows インストーラー / ポータブルは未署名のため SmartScreen 警告の場合あり。Android APK は正式署名済みで、上書きアップグレード可能）
 
 ## 背景
 
@@ -37,14 +37,14 @@ MeowProxy はこの問題を前提に設計されています。
 ## 機能
 
 - **サブスクリプション取込**：URL取得、リンク貼付け、base64形式の自動判定
-- **6プロトコル解析**：vmess / vless（Reality含む）/ trojan /
+- **7プロトコル解析**：vmess / vless（Reality含む）/ trojan /
   ss（SIP002 + 旧形式）/ hysteria2 / tuic
 - **カード型ノードリスト**：選択状態と遅延が一目瞭然
 - **3つのモード**：ルール / グローバル / ダイレクト、ワンタップ切替
-- **pool-filter ワンタップ取込（計画中、入口は現在非表示）**：ノードは SSTP プロトコルで、現在の sing-box 1.13.13 コアは未対応（SSTP には sing-box 1.15+ が必要）。コア更新後に開放予定
+- **pool-filter ワンタップ取込**：取込ダイアログでワンタップするだけで、公開無料プールの SSTP ノードを取り込んで直接接続できます（sing-box 1.15.0-beta.3 コア）
 
 > [!WARNING]
-> **お知らせ：pool-filter ワンタップ取込入口は本バージョンでは未開放です（UIで非表示）。** ノードプールのノードは SSTP プロトコルで、現在の sing-box 1.13.13 コアは SSTP 未対応です（sing-box 1.15+ が必要）。本プロジェクトも現時点で SSTP 接続に対応していません。コア更新後に開放しますので、今使えると誤解しないでください。
+> **お知らせ：pool-filter ワンタップ取込を開放しました。** プールはボランティアによる公開無料プールで、品質と可用性は保証されず、住宅表示は推定です。機密用途には使わないでください。本バージョンのコアは sing-box 1.15.0-beta.3（ベータコア、互換性の問題が出る可能性があります）。
 
 ## 通知異常への対応
 
@@ -68,7 +68,7 @@ MeowProxy はこの問題を前提に設計されています。
 ```
 proxy-client/
 ├── core/                 # 共通コアロジック（JS、UMD。Nodeでテスト可、Electronで動作）
-│   ├── parser.js         # 6プロトコルのリンク解析
+│   ├── parser.js         # 7プロトコルのリンク解析
 │   ├── subscription.js   # サブスクリプション取込：URL / 貼付け / base64
 │   ├── rules.js          # ルーティング + 通知異常対策
 │   ├── singbox-config.js # sing-box 設定生成（連携インターフェース）
@@ -96,7 +96,7 @@ Android `com.even.meowproxy`。
 
 ## ビルドとテスト
 
-コアロジックのテスト（10件：6プロトコル解析、サブスクリプション、設定アサーション）：
+コアロジックのテスト（17件：7プロトコル解析、サブスクリプション、設定アサーション）：
 
 ```bash
 node --test core/core.test.js
@@ -124,10 +124,10 @@ cd android
 - [x] Windows システムプロキシ、トレイ、CI ビルドと接続テスト
 - [x] Android 購読取込、ピンク×ホワイトUI、VPN 許可フロー
 - [x] Clash YAML 購読解析
-- [x] 公式サイト公開、27.0.1.1-alpha Release 公開
+- [x] 公式サイト公開、27.0.1.2-alpha Release 公開
 - [x] アプリ内多言語UI（中文 / English / 日本語 / 한국어 / Русский）
 - [x] パッケージ容量の削減（Android ABI別APK、Windows 最大圧縮 + Electron ロケール削減）
-- [ ] pool-filter ワンタップ取込（入口非表示：ノードは SSTP で現在の sing-box 1.13.13 コア未対応、SSTP には sing-box 1.15+ が必要。コア更新後に開放）
+- [x] pool-filter ワンタップ取込（sing-box 1.15.0-beta.3 コア、SSTP ノードを直接取り込んで接続可能）
 - [x] 購読自動更新（6時間ごと）+ Windows ログイン時起動
 - [x] 情報ページ（公式サイト / リポジトリ / フィードバックボット / ライセンス / 免責事項）
 - [ ] Windows コード署名（Android APK は正式署名済み。Windows は未署名、SignPath のオープンソース無料署名を申請予定）
@@ -170,4 +170,4 @@ USDT（TRC20）：`TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS`
 
 > **注記**：MeowProxy はプロキシクライアントツールのみで、内蔵ノードは提供しません。ノードはユーザーが自身でインポートしてください。
 
-Code signing policy: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) — Free code signing provided by SignPath.io, certificate by SignPath Foundation
+Code signing policy: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)

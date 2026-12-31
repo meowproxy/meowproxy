@@ -10,19 +10,19 @@ Windows + Android 프록시 클라이언트 · 핑크·화이트 귀여운 UI ·
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
-현재 버전: **27.0.1.1-alpha** (알파)
+현재 버전: **27.0.1.2-alpha** (알파)
 
 </div>
 
 > [!WARNING]
-> **27.0.1.1-alpha는 알파 테스트 버전**으로 버그·충돌·미완성 기능이 있을 수 있습니다. 주의해서 본인 책임으로 사용하세요.
-> 공식 사이트 오픈: https://meowproxy.github.io ; 다운로드: [Release 27.0.1.1-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha).
+> **27.0.1.2-alpha는 알파 테스트 버전**으로 버그·충돌·미완성 기능이 있을 수 있습니다. 주의해서 본인 책임으로 사용하세요.
+> 공식 사이트 오픈: https://meowproxy.github.io ; 다운로드: [Release 27.0.1.2-alpha](https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.2-alpha).
 > Windows 구독 가져오기와 연결 확인 완료(generate_204 = 204), Android 가져오기와 VPN 권한 화면 확인 완료.
 
 ## 다운로드
 
 - 공식 사이트: https://meowproxy.github.io
-- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.1-alpha (Windows 설치 파일 / 포터블은 미서명으로 SmartScreen 경고 가능. Android APK는 정식 서명되어 덮어쓰기 업그레이드 가능)
+- Release: https://github.com/meowproxy/meowproxy/releases/tag/27.0.1.2-alpha (Windows 설치 파일 / 포터블은 미서명으로 SmartScreen 경고 가능. Android APK는 정식 서명되어 덮어쓰기 업그레이드 가능)
 
 ## 배경
 
@@ -36,14 +36,14 @@ MeowProxy는 이 문제를 전제로 설계되었습니다.
 ## 기능
 
 - **구독 가져오기**: URL 가져오기, 링크 붙여넣기, base64 구독 본문 자동 인식
-- **6개 프로토콜 파싱**: vmess / vless(Reality 포함) / trojan /
+- **7개 프로토콜 파싱**: vmess / vless(Reality 포함) / trojan /
   ss(SIP002 + 구형식) / hysteria2 / tuic
 - **카드형 노드 목록**: 선택 상태와 지연 시간이 한눈에
 - **세 가지 모드**: 규칙 / 글로벌 / 다이렉트, 한 번의 탭으로 전환
-- **pool-filter 원탭 가져오기(계획 중, 입구는 현재 숨김)**: 노드는 SSTP 프로토콜이며 현재 sing-box 1.13.13 코어는 지원하지 않습니다(SSTP는 sing-box 1.15+ 필요). 코어 업그레이드 후 개방 예정
+- **pool-filter 원탭 가져오기**: 가져오기 대화상자에서 한 번 탭하면 공개 무료 풀의 SSTP 노드를 가져와 바로 연결할 수 있습니다(sing-box 1.15.0-beta.3 코어)
 
 > [!WARNING]
-> **공지: pool-filter 원탭 가져오기 입구는 이번 버전에서 아직 열리지 않았습니다(UI에서 숨김).** 노드 풀의 노드는 SSTP 프로토콜이며 현재 sing-box 1.13.13 코어는 SSTP를 지원하지 않습니다(sing-box 1.15+ 필요). 본 프로젝트도 아직 SSTP 연결을 지원하지 않습니다. 코어 업그레이드 후 개방하니 지금 쓸 수 있다고 오해하지 마세요.
+> **공지: pool-filter 원탭 가져오기가 열렸습니다.** 풀은 자원봉사자가 운영하는 공개 무료 풀이며 품질과 가용성은 보장되지 않고 주거용 표시는 추정치입니다. 민감한 용도로 쓰지 마세요. 이번 버전 코어는 sing-box 1.15.0-beta.3(베타 코어, 호환성 문제가 있을 수 있습니다).
 
 ## 알림 이상 처리
 
@@ -67,7 +67,7 @@ MeowProxy는 이 문제를 전제로 설계되었습니다.
 ```
 proxy-client/
 ├── core/                 # 공통 핵심 로직 (JS, UMD. Node 테스트 가능, Electron 실행)
-│   ├── parser.js         # 6개 프로토콜 링크 파싱
+│   ├── parser.js         # 7개 프로토콜 링크 파싱
 │   ├── subscription.js   # 구독 가져오기: URL / 붙여넣기 / base64
 │   ├── rules.js          # 라우팅 규칙 + 알림 이상 처리
 │   ├── singbox-config.js # sing-box 설정 생성 (연동 인터페이스)
@@ -94,7 +94,7 @@ Android `com.even.meowproxy`.
 
 ## 빌드와 테스트
 
-핵심 로직 테스트(10개: 6개 프로토콜 파싱, 구독, 설정 검증):
+핵심 로직 테스트(17개: 7개 프로토콜 파싱, 구독, 설정 검증):
 
 ```bash
 node --test core/core.test.js
@@ -122,10 +122,10 @@ cd android
 - [x] Windows 시스템 프록시, 트레이, CI 빌드와 연결 테스트
 - [x] Android 구독 가져오기, 핑크·화이트 UI, VPN 권한 흐름
 - [x] Clash YAML 구독 파싱
-- [x] 공식 사이트 오픈, 27.0.1.1-alpha Release 공개
+- [x] 공식 사이트 오픈, 27.0.1.2-alpha Release 공개
 - [x] 앱 내 다국어 UI(中文 / English / 日本語 / 한국어 / Русский)
 - [x] 패키지 용량 축소(Android ABI별 APK, Windows 최대 압축 + Electron 로케일 축소)
-- [ ] pool-filter 원탭 가져오기(입구 숨김: 노드는 SSTP라 현재 sing-box 1.13.13 코어 미지원, SSTP는 sing-box 1.15+ 필요. 코어 업그레이드 후 개방)
+- [x] pool-filter 원탭 가져오기(sing-box 1.15.0-beta.3 코어, SSTP 노드를 바로 가져와 연결 가능)
 - [x] 구독 자동 업데이트(6시간마다) + Windows 로그인 시 실행
 - [x] 정보 페이지(공식 사이트 / 저장소 / 피드백 봇 / 라이선스 / 면책)
 - [ ] Windows 코드 서명(Android APK는 정식 서명 완료. Windows는 미서명, SignPath 오픈소스 무료 서명 신청 예정)
@@ -168,4 +168,4 @@ USDT (TRC20): `TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS`
 
 > **참고**: MeowProxy는 프록시 클라이언트 도구일 뿐이며 내장 노드를 제공하지 않습니다. 노드는 사용자가 직접 가져와야 합니다.
 
-Code signing policy: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) — Free code signing provided by SignPath.io, certificate by SignPath Foundation
+Code signing policy: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)
