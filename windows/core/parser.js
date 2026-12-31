@@ -1,5 +1,6 @@
 // Original node-link parser for the proxy client MVP.
-// Supports vmess / vless / trojan / ss / hysteria2 / tuic share links.
+// Supports vmess / vless / trojan / ss / hysteria2 / tuic / sstp share
+// links, plus pool-filter SSTP lines (front:port#name$sstp://...).
 // UMD so the same module runs in Node tests and in the Electron renderer.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -114,6 +115,36 @@
     return node;
   }
 
+  function parseSstp(link, frontHost, nameOverride) {
+    const url = new URL(link);
+    const node = baseNode(
+      "sstp",
+      nameOverride || safeDecode(url.hash.replace(/^#/, "")),
+      url.hostname,
+      url.port || 443,
+      link
+    );
+    node.username = safeDecode(url.username || "");
+    node.password = safeDecode(url.password || "");
+    // pool-filter lines carry a front host (www.shopify.com:443#name$...)
+    // used as the TLS SNI / HTTP Host presented to the SSTP server.
+    node.frontHost = frontHost || "";
+    node.sni = url.searchParams.get("sni") || frontHost || url.hostname;
+    node.insecure = true; // volunteer servers rarely match the front SNI
+    return node;
+  }
+
+  // pool-filter nodes.txt line: frontHost:443#<name>$sstp://user:pass@host:port
+  function parsePoolLine(line) {
+    const dollar = line.indexOf("$sstp://");
+    if (dollar < 0) throw new Error("not a pool-filter SSTP line");
+    const head = line.slice(0, dollar);
+    const hash = head.indexOf("#");
+    const front = (hash >= 0 ? head.slice(0, hash) : head).replace(/:\d+$/, "");
+    const name = hash >= 0 ? head.slice(hash + 1) : "";
+    return parseSstp(line.slice(dollar + 1), front, name);
+  }
+
   const PARSERS = {
     "vmess://": parseVmess,
     "vless://": (l) => parseUrlStyle(l, "vless"),
@@ -122,10 +153,12 @@
     "hysteria2://": (l) => parseUrlStyle(l, "hysteria2"),
     "hy2://": (l) => parseUrlStyle(l.replace(/^hy2:/, "hysteria2:"), "hysteria2"),
     "tuic://": (l) => parseUrlStyle(l, "tuic"),
+    "sstp://": (l) => parseSstp(l),
   };
 
   function parseLink(link) {
     const trimmed = String(link).trim();
+    if (trimmed.includes("$sstp://")) return parsePoolLine(trimmed);
     for (const [prefix, fn] of Object.entries(PARSERS)) {
       if (trimmed.toLowerCase().startsWith(prefix)) return fn(trimmed);
     }
