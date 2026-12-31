@@ -11,7 +11,7 @@
   "use strict";
 
   function looksLikeLinks(text) {
-    return /(vmess|vless|trojan|ss|hysteria2|hy2|tuic):\/\//i.test(text);
+    return /(vmess|vless|trojan|ss|hysteria2|hy2|tuic|sstp):\/\//i.test(text);
   }
 
   function looksLikeClashYaml(text) {
@@ -36,6 +36,9 @@
 
   function parseSubscription(body) {
     const text = decodeSubscriptionBody(body);
+    // pool-filter SSTP lines (front:port#name$sstp://...) parse via
+    // parser.parseLink; sing-box 1.15+ connects them as sstp-client
+    // endpoints.
     if (looksLikeClashYaml(text)) return parser.parseClashYaml(text);
     return parser.parseLinks(text);
   }
@@ -44,7 +47,7 @@
     const doFetch = fetchImpl || (typeof fetch !== "undefined" ? fetch : null);
     if (!doFetch) throw new Error("no fetch implementation available");
     const res = await doFetch(url, {
-      headers: { "User-Agent": "MeowProxy/0.1" },
+      headers: { "User-Agent": "MeowProxy/27.0.1.2-alpha" },
     });
     if (!res.ok) throw new Error(`subscription fetch failed: HTTP ${res.status}`);
     const body = await res.text();
